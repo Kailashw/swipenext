@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,13 +34,21 @@ class AppUser {
 }
 
 class AuthResult {
-  const AuthResult({this.user, this.usedDemoFallback = false});
+  const AuthResult({
+    this.user,
+    this.usedDemoFallback = false,
+    this.failed = false,
+  });
 
-  /// Null when the user dismissed the Google account picker.
+  /// Null when the user dismissed the Google account picker or sign-in failed.
   final AppUser? user;
 
-  /// True when the sign-in was simulated locally.
+  /// True when the sign-in was simulated locally (debug builds only).
   final bool usedDemoFallback;
+
+  /// True when sign-in was attempted and did not succeed. Never set together
+  /// with a [user]: a failed sign-in leaves the app signed out.
+  final bool failed;
 }
 
 abstract class AuthRepository {
@@ -51,20 +60,42 @@ abstract class AuthRepository {
   Future<void> signOut();
 }
 
-/// Tries Firebase and returns the real repository when it is configured;
-/// otherwise returns the local demo repository so the app still boots.
-Future<AuthRepository> createAuthRepository(SharedPreferences prefs) async {
-  final mock = MockAuthRepository(prefs);
+/// Returns the real repository when Firebase is configured.
+///
+/// Without Firebase, debug builds get the local demo account so the app can be
+/// developed offline. Release builds never get it: sign-in reports a failure
+/// instead of letting anyone in as a made-up user.
+Future<AuthRepository> createAuthRepository(
+  SharedPreferences prefs, {
+  bool allowDemo = !kReleaseMode,
+}) async {
   try {
     await Firebase.initializeApp().timeout(const Duration(seconds: 4));
-    return FirebaseAuthRepository(fallback: mock);
+    return FirebaseAuthRepository();
   } catch (_) {
-    // No google-services.json (or no Firebase at all): run in demo mode.
-    return mock;
+    // No google-services.json, or Firebase could not start.
+    return allowDemo
+        ? MockAuthRepository(prefs)
+        : const UnavailableAuthRepository();
   }
 }
 
-/// Simulated Google account, remembered across launches.
+/// Used by release builds that have no working Firebase: nobody can sign in.
+class UnavailableAuthRepository implements AuthRepository {
+  const UnavailableAuthRepository();
+
+  @override
+  AppUser? get currentUser => null;
+
+  @override
+  Future<AuthResult> signInWithGoogle() async =>
+      const AuthResult(failed: true);
+
+  @override
+  Future<void> signOut() async {}
+}
+
+/// Simulated Google account, remembered across launches. Debug builds only.
 class MockAuthRepository implements AuthRepository {
   MockAuthRepository(this._prefs);
 
@@ -98,12 +129,11 @@ class MockAuthRepository implements AuthRepository {
   }
 }
 
-/// Google Sign-In through Firebase Auth. Any failure other than the user
-/// cancelling falls back to the demo account, so sign-in never dead-ends.
+/// Google Sign-In through Firebase Auth. A failure is reported to the caller
+/// and leaves the app signed out; it never signs anyone in as a demo user.
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({required this._fallback});
+  FirebaseAuthRepository();
 
-  final MockAuthRepository _fallback;
   bool _googleInitialized = false;
 
   fb.FirebaseAuth get _auth => fb.FirebaseAuth.instance;
@@ -111,7 +141,7 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   AppUser? get currentUser {
     final user = _auth.currentUser;
-    return user != null ? _toAppUser(user) : _fallback.currentUser;
+    return user != null ? _toAppUser(user) : null;
   }
 
   @override
@@ -127,21 +157,28 @@ class FirebaseAuthRepository implements AuthRepository {
       final credential = fb.GoogleAuthProvider.credential(idToken: idToken);
       final result = await _auth.signInWithCredential(credential);
       final user = result.user;
-      if (user == null) return await _fallback.signInWithGoogle();
+      if (user == null) return const AuthResult(failed: true);
       return AuthResult(user: _toAppUser(user));
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
         return const AuthResult();
       }
-      return _fallback.signInWithGoogle();
-    } catch (_) {
-      return _fallback.signInWithGoogle();
+      _logFailure(error.code);
+      return const AuthResult(failed: true);
+    } catch (error) {
+      _logFailure(error.runtimeType);
+      return const AuthResult(failed: true);
     }
+  }
+
+  /// Logs only the kind of failure, and only in debug builds, so no account
+  /// details reach the device log.
+  void _logFailure(Object kind) {
+    if (kDebugMode) debugPrint('Google sign-in failed: $kind');
   }
 
   @override
   Future<void> signOut() async {
-    await _fallback.signOut();
     try {
       await _auth.signOut();
       if (_googleInitialized) await GoogleSignIn.instance.signOut();

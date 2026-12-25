@@ -16,7 +16,8 @@ Future<void> main() async {
   final db = LocalDb();
   await db.open();
   final library = await db.loadAll();
-  // Falls back to a local demo account when Firebase is not configured.
+  // Debug builds without Firebase get a local demo account; release builds
+  // never do.
   final auth = await createAuthRepository(prefs);
 
   runApp(

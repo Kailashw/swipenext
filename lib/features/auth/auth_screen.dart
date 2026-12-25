@@ -23,7 +23,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     try {
       final result =
           await ref.read(authControllerProvider.notifier).signInWithGoogle();
-      if (result.user == null) {
+      if (result.failed) {
+        showAppToast("Couldn't sign in. Check your connection and try again.");
+      } else if (result.user == null) {
         showAppToast('Sign-in cancelled');
       } else if (result.usedDemoFallback) {
         showAppToast('Running in local demo mode');

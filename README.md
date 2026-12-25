@@ -39,8 +39,9 @@ source in use is shown at the bottom of the Profile tab.
 4. Download `google-services.json` into `android/app/`. It is ignored by git;
    the Gradle plugin is applied automatically when the file is present.
 
-Without the file "Continue with Google" signs in a local demo account and
-shows "Running in local demo mode".
+Without the file, debug builds sign in a local demo account and show "Running
+in local demo mode". Release builds have no demo account: without Firebase, or
+when Google sign-in fails, the app shows an error and stays signed out.
 
 ## Release signing
 
