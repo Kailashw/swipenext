@@ -31,7 +31,7 @@ source in use is shown at the bottom of the Profile tab.
 ### Real Google Sign-In
 
 1. Create a Firebase project and add an Android app with the id
-   `com.cineswipe.cineswipe`.
+   `io.github.kailashw.cineswipe`.
 2. Put `google-services.json` in `android/app/` and apply the
    `com.google.gms.google-services` Gradle plugin.
 3. Enable the Google provider in Firebase Auth and add your SHA-1.

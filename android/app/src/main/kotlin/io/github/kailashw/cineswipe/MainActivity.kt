@@ -1,4 +1,4 @@
-package com.cineswipe.cineswipe
+package io.github.kailashw.cineswipe
 
 import io.flutter.embedding.android.FlutterActivity
 
