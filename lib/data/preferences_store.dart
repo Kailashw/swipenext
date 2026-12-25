@@ -12,7 +12,7 @@ class PreferencesStore {
   static const _genres = 'pref_genres';
   static const _types = 'pref_types';
   static const _onboarding = 'pref_onboarding_complete';
-  static const _pro = 'pref_pro_unlocked';
+  static const _legacyPro = 'pref_pro_unlocked';
 
   UserPreferences load() {
     return UserPreferences(
@@ -23,18 +23,15 @@ class PreferencesStore {
           .toSet()
           .toList(),
       onboardingComplete: _prefs.getBool(_onboarding) ?? false,
-      isProUnlocked: _prefs.getBool(_pro) ?? false,
     );
   }
 
   Future<void> save(UserPreferences value) async {
     await _prefs.setStringList(_languages, value.languages);
     await _prefs.setStringList(_genres, value.genres);
-    await _prefs.setStringList(
-      _types,
-      value.types.map((t) => t.name).toList(),
-    );
+    await _prefs.setStringList(_types, value.types.map((t) => t.name).toList());
     await _prefs.setBool(_onboarding, value.onboardingComplete);
-    await _prefs.setBool(_pro, value.isProUnlocked);
+    // Left behind by builds that had a Pro unlock.
+    await _prefs.remove(_legacyPro);
   }
 }

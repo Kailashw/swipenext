@@ -69,16 +69,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     });
   }
 
-  bool _canPerform(DeckCard card, SwipeAction action) {
-    if (action != SwipeAction.saved) return true;
-    if (ref.read(libraryProvider.notifier).canSaveMore) return true;
-    showAppToast(
-      'Watchlist is full ($kFreeWatchlistLimit titles). '
-      'Unlock Lifetime Pro in Profile for unlimited saves.',
-    );
-    return false;
-  }
-
   void _onSwiped(DeckCard card, SwipeAction action) {
     final library = ref.read(libraryProvider.notifier);
 
@@ -106,9 +96,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   void _rate(QuickRating rating) {
     final target = _rateTarget;
     if (target == null) return;
-    unawaited(
-      ref.read(libraryProvider.notifier).setRating(target.id, rating),
-    );
+    unawaited(ref.read(libraryProvider.notifier).setRating(target.id, rating));
     _showPill(message: '${rating.emoji} Rated ${rating.label}');
   }
 
@@ -205,7 +193,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       return _DeckMessage(
         icon: Icons.check_circle_outline_rounded,
         title: 'You are all caught up',
-        body: 'Nothing left for these filters. Widen them, or bring back '
+        body:
+            'Nothing left for these filters. Widen them, or bring back '
             'the titles you skipped for later.',
         primaryLabel: 'Clear filters',
         onPrimary: ref.read(discoverFiltersProvider.notifier).clear,
@@ -216,7 +205,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     return SwipeDeck(
       key: _deckKey,
       cards: deck.cards,
-      canPerform: _canPerform,
       onSwiped: _onSwiped,
       onInfo: (card) => showMediaDetailsSheet(context, card.item),
     );
@@ -432,7 +420,9 @@ class _RoundButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: AppColors.surface,
-        shape: CircleBorder(side: BorderSide(color: tint.withValues(alpha: 0.6))),
+        shape: CircleBorder(
+          side: BorderSide(color: tint.withValues(alpha: 0.6)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,

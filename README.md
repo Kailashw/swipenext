@@ -100,7 +100,5 @@ test/
 
 ## Notes
 
-- The free watchlist holds 20 titles. The Lifetime Pro card ($11.99) is a local
-  toggle for testing: no billing is connected.
 - The offline catalogue has no poster images, so cards show a gradient with the
   title. Posters appear once a TMDB key is set.

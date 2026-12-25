@@ -16,9 +16,6 @@ import '../../data/auth_repository.dart';
 import '../../data/models/models.dart';
 import '../onboarding/edit_preferences_screen.dart';
 
-/// Price shown on the Lifetime Pro card. The purchase itself is a local stub.
-const String kProPriceLabel = r'$11.99';
-
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -47,7 +44,7 @@ class ProfileScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 10),
-          _ExtraStats(stats: stats, unlocked: prefs.isProUnlocked),
+          _ExtraStats(stats: stats),
           const _SectionHeader('Edit preferences'),
           _Group(
             children: [
@@ -70,8 +67,6 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const _SectionHeader('Lifetime Pro'),
-          _ProCard(unlocked: prefs.isProUnlocked),
           const _SectionHeader('Data'),
           _Group(
             children: [
@@ -88,7 +83,7 @@ class ProfileScreen extends ConsumerWidget {
                   stats.snoozed == 0
                       ? 'No titles are snoozed'
                       : '${stats.snoozed} snoozed title'
-                          '${stats.snoozed == 1 ? '' : 's'} will come back now',
+                            '${stats.snoozed == 1 ? '' : 's'} will come back now',
                 ),
                 onTap: () => _clearSnoozes(ref),
               ),
@@ -105,8 +100,10 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => openExternalLink(AppLinks.privacyPolicy),
               ),
               ListTile(
-                leading: const Icon(Icons.delete_forever_rounded,
-                    color: AppColors.hide),
+                leading: const Icon(
+                  Icons.delete_forever_rounded,
+                  color: AppColors.hide,
+                ),
                 title: const Text(
                   'Delete account',
                   style: TextStyle(color: AppColors.hide),
@@ -173,9 +170,9 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Delete your account?'),
         content: Text(
           'This permanently deletes your CineSwipe account, swipe history, '
-          'watchlist, preferences and Pro unlock. It cannot be undone.'
+          'watchlist and preferences. It cannot be undone.'
           '${user?.isDemo ?? true ? '' : '\n\nYou will be asked to confirm '
-              'with your Google account first.'}',
+                    'with your Google account first.'}',
         ),
         actions: [
           TextButton(
@@ -192,8 +189,9 @@ class ProfileScreen extends ConsumerWidget {
     );
     if (confirmed != true) return;
 
-    final result =
-        await ref.read(authControllerProvider.notifier).deleteAccount();
+    final result = await ref
+        .read(authControllerProvider.notifier)
+        .deleteAccount();
     switch (result) {
       case DeleteAccountResult.deleted:
         // Posters of the titles the user was shown.
@@ -215,9 +213,9 @@ class ProfileScreen extends ConsumerWidget {
 
   void _showExport(BuildContext context, List<LibraryEntry> library) {
     List<Map<String, dynamic>> only(SwipeAction action) => [
-          for (final entry in library)
-            if (entry.record.action == action) entry.toJson(),
-        ];
+      for (final entry in library)
+        if (entry.record.action == action) entry.toJson(),
+    ];
 
     final json = const JsonEncoder.withIndent('  ').convert({
       'exportedAt': DateTime.now().toIso8601String(),
@@ -466,38 +464,14 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-/// Extra stats that come with Lifetime Pro; a locked teaser otherwise.
+/// The second block of stats: loved, hidden, snoozed, top genre, rating.
 class _ExtraStats extends StatelessWidget {
-  const _ExtraStats({required this.stats, required this.unlocked});
+  const _ExtraStats({required this.stats});
 
   final _LibraryStats stats;
-  final bool unlocked;
 
   @override
   Widget build(BuildContext context) {
-    if (!unlocked) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.lock_outline_rounded,
-                size: 18, color: AppColors.textMuted),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Top genre, loved count and more unlock with Lifetime Pro',
-                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     final average = stats.averageWatchedRating;
     return Column(
       children: [
@@ -585,135 +559,6 @@ class _PreferenceTile extends StatelessWidget {
       subtitle: Text(summary, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => context.push(AppRoutes.editPreferences(section)),
-    );
-  }
-}
-
-class _ProCard extends ConsumerWidget {
-  const _ProCard({required this.unlocked});
-
-  final bool unlocked;
-
-  Future<void> _unlock(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Unlock Lifetime Pro'),
-        content: const Text(
-          'One-time purchase of $kProPriceLabel.\n\n'
-          'This build has no billing connected: confirming unlocks Pro on '
-          'this device for testing, and nothing is charged.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Unlock'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    await ref.read(preferencesProvider.notifier).setProUnlocked(true);
-    showAppToast('Lifetime Pro unlocked');
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF4A3410), Color(0xFF1E1730)],
-        ),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.45)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.workspace_premium_rounded,
-                  color: AppColors.gold, size: 28),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'CineSwipe Pro',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
-                ),
-              ),
-              Text(
-                unlocked ? 'Unlocked' : kProPriceLabel,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.gold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const _ProPerk('Unlimited watchlist (free is $kFreeWatchlistLimit)'),
-          const _ProPerk('Extra stats: top genre, loved, hidden, snoozed'),
-          const _ProPerk('Pay once, keep it for life'),
-          const SizedBox(height: 14),
-          if (unlocked)
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                const Text(
-                  '✓ Pro is unlocked',
-                  style: TextStyle(
-                    color: AppColors.watched,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => ref
-                      .read(preferencesProvider.notifier)
-                      .setProUnlocked(false),
-                  child: const Text('Lock again (testing)'),
-                ),
-              ],
-            )
-          else
-            FilledButton(
-              onPressed: () => _unlock(context, ref),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: const Text('Unlock for $kProPriceLabel'),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProPerk extends StatelessWidget {
-  const _ProPerk(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          const Icon(Icons.check_rounded, size: 18, color: AppColors.gold),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text)),
-        ],
-      ),
     );
   }
 }

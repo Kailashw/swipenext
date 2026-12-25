@@ -17,8 +17,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
-  testWidgets('sign in, onboard, then all four gestures and undo',
-      (tester) async {
+  testWidgets('sign in, onboard, then all four gestures and undo', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2280);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -37,7 +38,9 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           localDbProvider.overrideWithValue(db),
           authRepositoryProvider.overrideWithValue(MockAuthRepository(prefs)),
-          mediaRepositoryProvider.overrideWithValue(const MockMediaRepository()),
+          mediaRepositoryProvider.overrideWithValue(
+            const MockMediaRepository(),
+          ),
         ],
         child: const CineSwipeApp(),
       ),
@@ -179,7 +182,7 @@ void main() {
       QuickRating.meh,
     );
 
-    // ── Profile tab: stats, Pro unlock, export ──
+    // ── Profile tab: stats, export ──
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     final profileList = find
@@ -190,17 +193,8 @@ void main() {
         .first;
     expect(find.text('Demo Viewer'), findsOneWidget);
     expect(find.text('Sign Out'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.textContaining('Unlock for'),
-      200,
-      scrollable: profileList,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Unlock for'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Unlock'));
-    await tester.pumpAndSettle();
-    expect(container.read(preferencesProvider).isProUnlocked, isTrue);
+    expect(find.textContaining('Lifetime Pro'), findsNothing);
+    expect(find.textContaining('Unlock for'), findsNothing);
 
     await tester.scrollUntilVisible(
       find.text('Export watchlist & history'),
@@ -217,15 +211,12 @@ void main() {
     // ── Everything above was written to the database too ──
     final stored = await tester.runAsync(db.loadAll);
     expect(stored!.length, library().length);
-    expect(
-      stored.map((e) => e.record.action).toSet(),
-      {
-        SwipeAction.watched,
-        SwipeAction.notInterested,
-        SwipeAction.snoozed,
-        SwipeAction.saved,
-      },
-    );
+    expect(stored.map((e) => e.record.action).toSet(), {
+      SwipeAction.watched,
+      SwipeAction.notInterested,
+      SwipeAction.snoozed,
+      SwipeAction.saved,
+    });
 
     // ── Sign out returns to the sign-in screen ──
     await tester.scrollUntilVisible(

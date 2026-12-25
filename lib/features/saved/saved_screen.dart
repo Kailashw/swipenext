@@ -25,27 +25,25 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
   void _markWatched(LibraryEntry entry) {
     unawaited(
-      ref.read(libraryProvider.notifier).record(entry.item, SwipeAction.watched),
+      ref
+          .read(libraryProvider.notifier)
+          .record(entry.item, SwipeAction.watched),
     );
     showAppToast('Moved "${entry.item.title}" to Watched');
   }
 
   void _moveToWatchlist(LibraryEntry entry) {
-    final library = ref.read(libraryProvider.notifier);
-    if (!library.canSaveMore) {
-      showAppToast(
-        'Watchlist is full ($kFreeWatchlistLimit titles). '
-        'Unlock Lifetime Pro for unlimited saves.',
-      );
-      return;
-    }
-    unawaited(library.record(entry.item, SwipeAction.saved));
+    unawaited(
+      ref.read(libraryProvider.notifier).record(entry.item, SwipeAction.saved),
+    );
     showAppToast('Moved "${entry.item.title}" to Watchlist');
   }
 
   void _remove(LibraryEntry entry) {
     unawaited(ref.read(libraryProvider.notifier).remove(entry.item.id));
-    showAppToast('Removed "${entry.item.title}". It can show up in Discover again.');
+    showAppToast(
+      'Removed "${entry.item.title}". It can show up in Discover again.',
+    );
   }
 
   void _openPicker(List<LibraryEntry> watchlist) {
@@ -61,12 +59,13 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
   @override
   Widget build(BuildContext context) {
     final library = ref.watch(libraryProvider);
-    final isPro = ref.watch(preferencesProvider.select((p) => p.isProUnlocked));
 
-    final watchlist =
-        library.where((e) => e.record.action == SwipeAction.saved).toList();
-    final watched =
-        library.where((e) => e.record.action == SwipeAction.watched).toList();
+    final watchlist = library
+        .where((e) => e.record.action == SwipeAction.saved)
+        .toList();
+    final watched = library
+        .where((e) => e.record.action == SwipeAction.watched)
+        .toList();
     final inSegment = _segment == SwipeAction.saved ? watchlist : watched;
 
     final types = {for (final e in inSegment) e.item.type}.toList()
@@ -76,8 +75,9 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 
     // A filter whose last title was removed no longer applies.
     final typeFilter = types.contains(_typeFilter) ? _typeFilter : null;
-    final languageFilter =
-        languages.contains(_languageFilter) ? _languageFilter : null;
+    final languageFilter = languages.contains(_languageFilter)
+        ? _languageFilter
+        : null;
 
     final visible = inSegment
         .where((e) => typeFilter == null || e.item.type == typeFilter)
@@ -129,11 +129,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               segments: [
                 ButtonSegment(
                   value: SwipeAction.saved,
-                  label: Text(
-                    isPro
-                        ? 'Watchlist (${watchlist.length})'
-                        : 'Watchlist (${watchlist.length}/$kFreeWatchlistLimit)',
-                  ),
+                  label: Text('Watchlist (${watchlist.length})'),
                 ),
                 ButtonSegment(
                   value: SwipeAction.watched,
@@ -150,7 +146,10 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               height: 52,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
                 children: [
                   for (final type in types)
                     Padding(
@@ -185,11 +184,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.56,
-                    ),
+                          maxCrossAxisExtent: 220,
+                          mainAxisSpacing: 14,
+                          crossAxisSpacing: 14,
+                          childAspectRatio: 0.56,
+                        ),
                     itemCount: visible.length,
                     itemBuilder: (context, index) {
                       final entry = visible[index];
@@ -310,8 +309,10 @@ class _LibraryCard extends StatelessWidget {
                   left: 8,
                   top: 8,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(12),
@@ -557,7 +558,7 @@ class _PickForTonightSheetState extends State<_PickForTonightSheet> {
                 child: Text(
                   widget.watchlist.isEmpty
                       ? 'Your watchlist is empty. Double tap a card in '
-                          'Discover to save something first.'
+                            'Discover to save something first.'
                       : 'Nothing in your watchlist matches that filter.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.textMuted),

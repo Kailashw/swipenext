@@ -9,9 +9,6 @@ import '../data/preferences_store.dart';
 import '../data/recommendation_engine.dart';
 import '../data/tmdb_media_repository.dart';
 
-/// Watchlist size allowed before the Lifetime Pro unlock.
-const int kFreeWatchlistLimit = 20;
-
 /// How long "Skip for now" hides a title.
 const Duration kSnoozeDuration = Duration(days: 21);
 
@@ -83,8 +80,8 @@ final preferencesStoreProvider = Provider<PreferencesStore>(
 
 final preferencesProvider =
     NotifierProvider<PreferencesController, UserPreferences>(
-  PreferencesController.new,
-);
+      PreferencesController.new,
+    );
 
 class PreferencesController extends Notifier<UserPreferences> {
   @override
@@ -95,16 +92,12 @@ class PreferencesController extends Notifier<UserPreferences> {
     return ref.read(preferencesStoreProvider).save(next);
   }
 
-  Future<void> setProUnlocked(bool unlocked) =>
-      save(state.copyWith(isProUnlocked: unlocked));
-
   Future<void> reset() => save(const UserPreferences());
 }
 
 // ── Library: swipe history, watchlist, snoozes ─────────────────────────────
 
-final libraryProvider =
-    NotifierProvider<LibraryController, List<LibraryEntry>>(
+final libraryProvider = NotifierProvider<LibraryController, List<LibraryEntry>>(
   LibraryController.new,
 );
 
@@ -124,11 +117,6 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
   int get savedCount =>
       state.where((e) => e.record.action == SwipeAction.saved).length;
 
-  /// Whether one more title fits in the watchlist for this user.
-  bool get canSaveMore =>
-      ref.read(preferencesProvider).isProUnlocked ||
-      savedCount < kFreeWatchlistLimit;
-
   /// Stores [action] for [item] and returns the entry it replaced, if any, so
   /// the caller can offer an undo.
   Future<LibraryEntry?> record(MediaItem item, SwipeAction action) async {
@@ -140,8 +128,9 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
         mediaId: item.id,
         action: action,
         timestamp: now,
-        snoozedUntil:
-            action == SwipeAction.snoozed ? now.add(kSnoozeDuration) : null,
+        snoozedUntil: action == SwipeAction.snoozed
+            ? now.add(kSnoozeDuration)
+            : null,
       ),
     );
     await _put(entry);
@@ -205,8 +194,8 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
 
 final discoverFiltersProvider =
     NotifierProvider<DiscoverFiltersController, DiscoverFilters>(
-  DiscoverFiltersController.new,
-);
+      DiscoverFiltersController.new,
+    );
 
 class DiscoverFiltersController extends Notifier<DiscoverFilters> {
   @override
@@ -219,22 +208,22 @@ class DiscoverFiltersController extends Notifier<DiscoverFilters> {
   }
 
   void setLanguages(List<String> languages) => state = state.copyWith(
-        languages: languages,
-        minRating: state.minRating,
-        minYear: state.minYear,
-      );
+    languages: languages,
+    minRating: state.minRating,
+    minYear: state.minYear,
+  );
 
   void setTypes(List<MediaType> types) => state = state.copyWith(
-        types: types,
-        minRating: state.minRating,
-        minYear: state.minYear,
-      );
+    types: types,
+    minRating: state.minRating,
+    minYear: state.minYear,
+  );
 
   void setGenres(List<String> genres) => state = state.copyWith(
-        genres: genres,
-        minRating: state.minRating,
-        minYear: state.minYear,
-      );
+    genres: genres,
+    minRating: state.minRating,
+    minYear: state.minYear,
+  );
 
   void setMinRating(double? minRating) =>
       state = state.copyWith(minRating: minRating, minYear: state.minYear);
@@ -247,8 +236,8 @@ class DiscoverFiltersController extends Notifier<DiscoverFilters> {
 
 final catalogProvider =
     AsyncNotifierProvider<CatalogController, List<MediaItem>>(
-  CatalogController.new,
-);
+      CatalogController.new,
+    );
 
 /// Titles for the current filters, loaded a page at a time. The deck asks for
 /// the next page when it is close to running out.
@@ -308,11 +297,7 @@ class CatalogController extends AsyncNotifier<List<MediaItem>> {
 }
 
 class DeckState {
-  const DeckState({
-    this.cards = const [],
-    this.isLoading = false,
-    this.error,
-  });
+  const DeckState({this.cards = const [], this.isLoading = false, this.error});
 
   final List<DeckCard> cards;
   final bool isLoading;
