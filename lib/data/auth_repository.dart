@@ -51,6 +51,17 @@ class AuthResult {
   final bool failed;
 }
 
+enum DeleteAccountResult {
+  /// The account no longer exists and the app is signed out.
+  deleted,
+
+  /// The user backed out of confirming with Google. Nothing changed.
+  cancelled,
+
+  /// The account could not be deleted. Nothing changed.
+  failed,
+}
+
 abstract class AuthRepository {
   /// The signed-in user restored from the last session, if any.
   AppUser? get currentUser;
@@ -58,6 +69,10 @@ abstract class AuthRepository {
   Future<AuthResult> signInWithGoogle();
 
   Future<void> signOut();
+
+  /// Permanently deletes the signed-in account. On anything other than
+  /// [DeleteAccountResult.deleted] the account and the session are untouched.
+  Future<DeleteAccountResult> deleteAccount();
 }
 
 /// Returns the real repository when Firebase is configured.
@@ -93,6 +108,10 @@ class UnavailableAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {}
+
+  @override
+  Future<DeleteAccountResult> deleteAccount() async =>
+      DeleteAccountResult.failed;
 }
 
 /// Simulated Google account, remembered across launches. Debug builds only.
@@ -127,6 +146,12 @@ class MockAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     await _prefs.setBool(_signedInKey, false);
   }
+
+  @override
+  Future<DeleteAccountResult> deleteAccount() async {
+    await _prefs.remove(_signedInKey);
+    return DeleteAccountResult.deleted;
+  }
 }
 
 /// Google Sign-In through Firebase Auth. A failure is reported to the caller
@@ -147,14 +172,7 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<AuthResult> signInWithGoogle() async {
     try {
-      final google = GoogleSignIn.instance;
-      if (!_googleInitialized) {
-        await google.initialize();
-        _googleInitialized = true;
-      }
-      final account = await google.authenticate();
-      final idToken = account.authentication.idToken;
-      final credential = fb.GoogleAuthProvider.credential(idToken: idToken);
+      final credential = await _googleCredential();
       final result = await _auth.signInWithCredential(credential);
       final user = result.user;
       if (user == null) return const AuthResult(failed: true);
@@ -171,10 +189,24 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  /// Shows the Google account picker and returns a Firebase credential for
+  /// the chosen account.
+  Future<fb.AuthCredential> _googleCredential() async {
+    final google = GoogleSignIn.instance;
+    if (!_googleInitialized) {
+      await google.initialize();
+      _googleInitialized = true;
+    }
+    final account = await google.authenticate();
+    return fb.GoogleAuthProvider.credential(
+      idToken: account.authentication.idToken,
+    );
+  }
+
   /// Logs only the kind of failure, and only in debug builds, so no account
   /// details reach the device log.
   void _logFailure(Object kind) {
-    if (kDebugMode) debugPrint('Google sign-in failed: $kind');
+    if (kDebugMode) debugPrint('Google account request failed: $kind');
   }
 
   @override
@@ -185,6 +217,39 @@ class FirebaseAuthRepository implements AuthRepository {
     } catch (_) {
       // Already signed out locally; nothing else to undo.
     }
+  }
+
+  @override
+  Future<DeleteAccountResult> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) return DeleteAccountResult.failed;
+    try {
+      // Firebase only deletes an account right after a sign-in, so the user
+      // confirms with Google first. Picking a different Google account makes
+      // the re-authentication fail, and nothing is deleted.
+      final credential = await _googleCredential();
+      await user.reauthenticateWithCredential(credential);
+      await user.delete();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        return DeleteAccountResult.cancelled;
+      }
+      _logFailure(error.code);
+      return DeleteAccountResult.failed;
+    } catch (error) {
+      _logFailure(error.runtimeType);
+      return DeleteAccountResult.failed;
+    }
+
+    // The account is gone. Also withdraw the app's access to the Google
+    // account; a failure here does not bring the account back.
+    try {
+      await GoogleSignIn.instance.disconnect();
+    } catch (_) {}
+    try {
+      await _auth.signOut();
+    } catch (_) {}
+    return DeleteAccountResult.deleted;
   }
 
   AppUser _toAppUser(fb.User user) {

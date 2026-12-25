@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -101,6 +102,23 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const _SectionHeader('Account'),
+          _Group(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.delete_forever_rounded,
+                    color: AppColors.hide),
+                title: const Text(
+                  'Delete account',
+                  style: TextStyle(color: AppColors.hide),
+                ),
+                subtitle: const Text(
+                  'Permanently erase your account and all your data',
+                ),
+                onTap: () => _confirmDeleteAccount(context, ref, user),
+              ),
+            ],
+          ),
           const SizedBox(height: 20),
           Text(
             'Catalogue: $source',
@@ -166,6 +184,57 @@ class ProfileScreen extends ConsumerWidget {
     // Clearing the onboarding flag makes the router show onboarding again.
     await ref.read(preferencesProvider.notifier).reset();
     showAppToast('Demo data reset');
+  }
+
+  Future<void> _confirmDeleteAccount(
+    BuildContext context,
+    WidgetRef ref,
+    AppUser? user,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: Text(
+          'This permanently deletes your CineSwipe account, swipe history, '
+          'watchlist, preferences and Pro unlock. It cannot be undone.'
+          '${user?.isDemo ?? true ? '' : '\n\nYou will be asked to confirm '
+              'with your Google account first.'}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.hide),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final result =
+        await ref.read(authControllerProvider.notifier).deleteAccount();
+    switch (result) {
+      case DeleteAccountResult.deleted:
+        // Posters of the titles the user was shown.
+        try {
+          await DefaultCacheManager().emptyCache();
+        } catch (_) {
+          // The cache is not personal data on its own; leave it if it fails.
+        }
+        showAppToast('Your account and data were deleted');
+      case DeleteAccountResult.cancelled:
+        showAppToast('Account not deleted');
+      case DeleteAccountResult.failed:
+        showAppToast(
+          "Couldn't delete your account. Check your connection, confirm "
+          'with the same Google account, and try again.',
+        );
+    }
   }
 
   void _showExport(BuildContext context, List<LibraryEntry> library) {

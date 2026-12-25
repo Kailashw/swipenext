@@ -60,6 +60,19 @@ class AuthController extends Notifier<AppUser?> {
     await ref.read(authRepositoryProvider).signOut();
     state = null;
   }
+
+  /// Deletes the account, then everything the app stored on this device.
+  /// Local data is only erased once the account itself is gone, so a failed
+  /// or cancelled deletion loses nothing.
+  Future<DeleteAccountResult> deleteAccount() async {
+    final result = await ref.read(authRepositoryProvider).deleteAccount();
+    if (result != DeleteAccountResult.deleted) return result;
+
+    await ref.read(libraryProvider.notifier).clearAll();
+    await ref.read(preferencesProvider.notifier).reset();
+    state = null;
+    return result;
+  }
 }
 
 // ── Preferences ────────────────────────────────────────────────────────────
