@@ -8,6 +8,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/links.dart';
 import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/theme.dart';
@@ -96,6 +97,13 @@ class ProfileScreen extends ConsumerWidget {
           const _SectionHeader('Account'),
           _Group(
             children: [
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy policy'),
+                subtitle: const Text('What the app stores and where'),
+                trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                onTap: () => openExternalLink(AppLinks.privacyPolicy),
+              ),
               ListTile(
                 leading: const Icon(Icons.delete_forever_rounded,
                     color: AppColors.hide),

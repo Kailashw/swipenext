@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/brand_mark.dart';
+import '../../core/links.dart';
 import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/theme.dart';
@@ -98,7 +99,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     fontSize: 13,
                   ),
                 ),
-                const SizedBox(height: 28),
+                TextButton(
+                  onPressed: () => openExternalLink(AppLinks.privacyPolicy),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white.withValues(alpha: 0.7),
+                    textStyle: const TextStyle(fontSize: 13),
+                  ),
+                  child: const Text('Privacy policy'),
+                ),
+                const SizedBox(height: 12),
               ],
             ),
           ),
