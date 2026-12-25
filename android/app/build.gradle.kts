@@ -71,3 +71,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Firebase is optional: without android/app/google-services.json the app
+// runs in local demo mode. The file is not committed.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

@@ -54,5 +54,8 @@ app.*.map.json
 *.keystore
 key.properties
 
+# Firebase config (per-developer; download from the Firebase console)
+google-services.json
+
 # Kotlin build cache
 .kotlin/

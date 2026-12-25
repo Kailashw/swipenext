@@ -32,11 +32,14 @@ source in use is shown at the bottom of the Profile tab.
 
 1. Create a Firebase project and add an Android app with the id
    `io.github.kailashw.cineswipe`.
-2. Put `google-services.json` in `android/app/` and apply the
-   `com.google.gms.google-services` Gradle plugin.
-3. Enable the Google provider in Firebase Auth and add your SHA-1.
+2. Add the SHA-1 and SHA-256 of every key that signs a build you install:
+   the debug key, the upload key, and later the Play app signing key.
+3. In Firebase Authentication, enable the Google provider **before**
+   downloading the config, so it includes the web client id sign-in needs.
+4. Download `google-services.json` into `android/app/`. It is ignored by git;
+   the Gradle plugin is applied automatically when the file is present.
 
-Without these steps "Continue with Google" signs in a local demo account and
+Without the file "Continue with Google" signs in a local demo account and
 shows "Running in local demo mode".
 
 ## Release signing
