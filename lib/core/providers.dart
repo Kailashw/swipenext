@@ -232,10 +232,67 @@ class DiscoverFiltersController extends Notifier<DiscoverFilters> {
   void clear() => state = const DiscoverFilters();
 }
 
-final catalogProvider = FutureProvider<List<MediaItem>>((ref) {
-  final filters = ref.watch(discoverFiltersProvider);
-  return ref.watch(mediaRepositoryProvider).discover(filters);
-});
+final catalogProvider =
+    AsyncNotifierProvider<CatalogController, List<MediaItem>>(
+  CatalogController.new,
+);
+
+/// Titles for the current filters, loaded a page at a time. The deck asks for
+/// the next page when it is close to running out.
+class CatalogController extends AsyncNotifier<List<MediaItem>> {
+  /// Upper bound on pages per filter set, so a filter whose results are all
+  /// already swiped cannot page through the whole catalogue.
+  static const int maxPages = 50;
+
+  int _page = 1;
+  bool _hasMore = true;
+  bool _loadingMore = false;
+  int _generation = 0;
+
+  bool get hasMore => _hasMore;
+
+  @override
+  Future<List<MediaItem>> build() {
+    final filters = ref.watch(discoverFiltersProvider);
+    final repository = ref.watch(mediaRepositoryProvider);
+    _generation++;
+    _page = 1;
+    _hasMore = true;
+    _loadingMore = false;
+    return repository.discover(filters);
+  }
+
+  /// Appends the next page of results. Does nothing while a load is running,
+  /// after the last page, or before the first page has arrived.
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || state.isLoading || !_hasMore || _loadingMore) {
+      return;
+    }
+    _loadingMore = true;
+    final generation = _generation;
+    final filters = ref.read(discoverFiltersProvider);
+    final repository = ref.read(mediaRepositoryProvider);
+    try {
+      final next = await repository.discover(filters, page: _page + 1);
+      // Filters changed or the catalogue was reloaded while this was running.
+      if (!ref.mounted || generation != _generation) return;
+      _page++;
+      if (next.isEmpty || _page >= maxPages) _hasMore = false;
+
+      final seen = {for (final item in current) item.id};
+      final fresh = [
+        for (final item in next)
+          if (seen.add(item.id)) item,
+      ];
+      if (fresh.isNotEmpty) state = AsyncData([...current, ...fresh]);
+    } on Exception {
+      // Keep what is already loaded; the next swipe tries again.
+    } finally {
+      if (generation == _generation) _loadingMore = false;
+    }
+  }
+}
 
 class DeckState {
   const DeckState({
@@ -258,6 +315,12 @@ class DeckController extends Notifier<DeckState> {
   /// already sees behind the one being swiped does not change under them.
   String? _pinnedTopId;
 
+  /// Fetch the next page when fewer unswiped cards than this are left.
+  static const int _lowWaterMark = 6;
+
+  String? _shownTopId;
+  int _catalogLength = 0;
+
   @override
   DeckState build() {
     final catalog = ref.watch(catalogProvider);
@@ -265,7 +328,10 @@ class DeckController extends Notifier<DeckState> {
     final history = ref.watch(libraryProvider);
 
     return catalog.when(
-      loading: () => const DeckState(isLoading: true),
+      loading: () {
+        _catalogLength = 0;
+        return const DeckState(isLoading: true);
+      },
       error: (error, _) => DeckState(error: error.toString()),
       data: (items) {
         final cards = recommendationEngine.rank(
@@ -274,8 +340,21 @@ class DeckController extends Notifier<DeckState> {
           prefs: prefs,
           now: ref.read(clockProvider)(),
         );
-        final pinned = cards.indexWhere((c) => c.item.id == _pinnedTopId);
+        // When another page arrives, keep the card the user is looking at on
+        // top instead of letting the re-rank swap it out.
+        final grew = _catalogLength > 0 && items.length > _catalogLength;
+        final keepOnTop = _pinnedTopId ?? (grew ? _shownTopId : null);
+        final pinned = cards.indexWhere((c) => c.item.id == keepOnTop);
         if (pinned > 0) cards.insert(0, cards.removeAt(pinned));
+        _catalogLength = items.length;
+        _shownTopId = cards.isEmpty ? null : cards.first.item.id;
+
+        if (cards.length < _lowWaterMark) {
+          final catalogController = ref.read(catalogProvider.notifier);
+          if (catalogController.hasMore) {
+            Future.microtask(catalogController.loadMore);
+          }
+        }
         return DeckState(cards: cards);
       },
     );
