@@ -107,6 +107,16 @@ class ProfileScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
+          if (source.contains('TMDB')) ...[
+            const SizedBox(height: 6),
+            // Required by the TMDB API terms of use.
+            const Text(
+              'This product uses the TMDB API but is not endorsed or '
+              'certified by TMDB.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+            ),
+          ],
         ],
       ),
     );
