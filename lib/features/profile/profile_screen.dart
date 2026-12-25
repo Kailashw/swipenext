@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,8 +117,16 @@ class ProfileScreen extends ConsumerWidget {
             style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
           if (source.contains('TMDB')) ...[
-            const SizedBox(height: 6),
-            // Required by the TMDB API terms of use.
+            const SizedBox(height: 12),
+            // Logo and notice are both required by the TMDB API terms of use.
+            Center(
+              child: SvgPicture.asset(
+                'assets/attribution/tmdb.svg',
+                height: 14,
+                semanticsLabel: 'TMDB',
+              ),
+            ),
+            const SizedBox(height: 8),
             const Text(
               'This product uses the TMDB API but is not endorsed or '
               'certified by TMDB.',
