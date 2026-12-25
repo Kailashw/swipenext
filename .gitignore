@@ -48,6 +48,7 @@ app.*.map.json
 .widget_preview/
 
 # Secrets and local config
+secrets.json
 .env
 .env.*
 *.jks

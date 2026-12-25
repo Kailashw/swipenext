@@ -21,9 +21,15 @@ Material in the `material_ui` package, so widgets are imported from
 
 ### Live data from TMDB
 
+Copy `secrets.example.json` to `secrets.json` (ignored by git), put your TMDB
+v3 API key in it, then pass the file to any run or build:
+
 ```bash
-flutter run --dart-define=TMDB_API_KEY=your_v3_key
+flutter run --dart-define-from-file=secrets.json
 ```
+
+The key is compiled into the app, so treat it as public once you ship: anyone
+can extract it from the APK.
 
 If a request fails, the app quietly falls back to the offline catalogue. The
 source in use is shown at the bottom of the Profile tab.
