@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/brand_mark.dart';
 import '../../core/providers.dart';
 import '../../core/router.dart';
 import '../../core/theme.dart';
@@ -115,18 +116,7 @@ class _Brand extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 150,
-          width: 190,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              _tiltedCard(-0.22, const Offset(-44, 10), const Color(0xFF7A2E3A)),
-              _tiltedCard(0.22, const Offset(44, 10), const Color(0xFF2E4A7A)),
-              _tiltedCard(0, Offset.zero, AppColors.gold, icon: true),
-            ],
-          ),
-        ),
+        const BrandMark(),
         const SizedBox(height: 28),
         const Text(
           'CineSwipe',
@@ -152,45 +142,6 @@ class _Brand extends StatelessWidget {
     );
   }
 
-  Widget _tiltedCard(
-    double angle,
-    Offset offset,
-    Color color, {
-    bool icon = false,
-  }) {
-    return Transform.translate(
-      offset: offset,
-      child: Transform.rotate(
-        angle: angle,
-        child: Container(
-          width: 92,
-          height: 132,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [color, Color.lerp(color, Colors.black, 0.55)!],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.45),
-                blurRadius: 18,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: icon
-              ? const Icon(
-                  Icons.movie_filter_rounded,
-                  size: 44,
-                  color: Color(0xFF1B1400),
-                )
-              : null,
-        ),
-      ),
-    );
-  }
 }
 
 /// A simple multicolour "G" badge, so no image asset is needed.

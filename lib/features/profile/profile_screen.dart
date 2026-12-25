@@ -90,16 +90,6 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 onTap: () => _clearSnoozes(ref),
               ),
-              ListTile(
-                leading: const Icon(Icons.restart_alt_rounded,
-                    color: AppColors.hide),
-                title: const Text(
-                  'Reset demo data',
-                  style: TextStyle(color: AppColors.hide),
-                ),
-                subtitle: const Text('Erase swipes, preferences and Pro'),
-                onTap: () => _confirmReset(context, ref),
-              ),
             ],
           ),
           const _SectionHeader('Account'),
@@ -153,37 +143,6 @@ class ProfileScreen extends ConsumerWidget {
           ? 'No snoozed titles to clear'
           : 'Cleared $released snoozed title${released == 1 ? '' : 's'}',
     );
-  }
-
-  Future<void> _confirmReset(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Reset demo data?'),
-        content: const Text(
-          'This erases your swipe history, watchlist, preferences and Pro '
-          'unlock on this device, and starts onboarding again. You stay '
-          'signed in.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.hide),
-            child: const Text('Reset'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    await ref.read(libraryProvider.notifier).clearAll();
-    // Clearing the onboarding flag makes the router show onboarding again.
-    await ref.read(preferencesProvider.notifier).reset();
-    showAppToast('Demo data reset');
   }
 
   Future<void> _confirmDeleteAccount(
