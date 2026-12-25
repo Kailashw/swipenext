@@ -1,0 +1,294 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../data/auth_repository.dart';
+import '../data/local_db.dart';
+import '../data/media_repository.dart';
+import '../data/models/models.dart';
+import '../data/preferences_store.dart';
+import '../data/recommendation_engine.dart';
+import '../data/tmdb_media_repository.dart';
+
+/// Watchlist size allowed before the Lifetime Pro unlock.
+const int kFreeWatchlistLimit = 20;
+
+/// How long "Skip for now" hides a title.
+const Duration kSnoozeDuration = Duration(days: 21);
+
+// ── Infrastructure, provided from main() once it is ready ──────────────────
+
+final sharedPreferencesProvider = Provider<SharedPreferences>(
+  (ref) => throw StateError('sharedPreferencesProvider was not overridden'),
+);
+
+final localDbProvider = Provider<LocalDb>(
+  (ref) => throw StateError('localDbProvider was not overridden'),
+);
+
+/// Rows read from the database before the first frame.
+final initialLibraryProvider = Provider<List<LibraryEntry>>((ref) => const []);
+
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => throw StateError('authRepositoryProvider was not overridden'),
+);
+
+final mediaRepositoryProvider = Provider<MediaRepository>(
+  (ref) => createMediaRepository(),
+);
+
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+const recommendationEngine = RecommendationEngine();
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+
+final authControllerProvider = NotifierProvider<AuthController, AppUser?>(
+  AuthController.new,
+);
+
+class AuthController extends Notifier<AppUser?> {
+  @override
+  AppUser? build() => ref.watch(authRepositoryProvider).currentUser;
+
+  Future<AuthResult> signInWithGoogle() async {
+    final result = await ref.read(authRepositoryProvider).signInWithGoogle();
+    if (result.user != null) state = result.user;
+    return result;
+  }
+
+  Future<void> signOut() async {
+    await ref.read(authRepositoryProvider).signOut();
+    state = null;
+  }
+}
+
+// ── Preferences ────────────────────────────────────────────────────────────
+
+final preferencesStoreProvider = Provider<PreferencesStore>(
+  (ref) => PreferencesStore(ref.watch(sharedPreferencesProvider)),
+);
+
+final preferencesProvider =
+    NotifierProvider<PreferencesController, UserPreferences>(
+  PreferencesController.new,
+);
+
+class PreferencesController extends Notifier<UserPreferences> {
+  @override
+  UserPreferences build() => ref.watch(preferencesStoreProvider).load();
+
+  Future<void> save(UserPreferences next) {
+    state = next;
+    return ref.read(preferencesStoreProvider).save(next);
+  }
+
+  Future<void> setProUnlocked(bool unlocked) =>
+      save(state.copyWith(isProUnlocked: unlocked));
+
+  Future<void> reset() => save(const UserPreferences());
+}
+
+// ── Library: swipe history, watchlist, snoozes ─────────────────────────────
+
+final libraryProvider =
+    NotifierProvider<LibraryController, List<LibraryEntry>>(
+  LibraryController.new,
+);
+
+class LibraryController extends Notifier<List<LibraryEntry>> {
+  @override
+  List<LibraryEntry> build() => ref.watch(initialLibraryProvider);
+
+  LocalDb get _db => ref.read(localDbProvider);
+
+  LibraryEntry? entryFor(String mediaId) {
+    for (final entry in state) {
+      if (entry.record.mediaId == mediaId) return entry;
+    }
+    return null;
+  }
+
+  int get savedCount =>
+      state.where((e) => e.record.action == SwipeAction.saved).length;
+
+  /// Whether one more title fits in the watchlist for this user.
+  bool get canSaveMore =>
+      ref.read(preferencesProvider).isProUnlocked ||
+      savedCount < kFreeWatchlistLimit;
+
+  /// Stores [action] for [item] and returns the entry it replaced, if any, so
+  /// the caller can offer an undo.
+  Future<LibraryEntry?> record(MediaItem item, SwipeAction action) async {
+    final now = ref.read(clockProvider)();
+    final previous = entryFor(item.id);
+    final entry = LibraryEntry(
+      item: item,
+      record: SwipeRecord(
+        mediaId: item.id,
+        action: action,
+        timestamp: now,
+        snoozedUntil:
+            action == SwipeAction.snoozed ? now.add(kSnoozeDuration) : null,
+      ),
+    );
+    await _put(entry);
+    return previous;
+  }
+
+  Future<void> setRating(String mediaId, QuickRating? rating) async {
+    final entry = entryFor(mediaId);
+    if (entry == null) return;
+    await _put(
+      LibraryEntry(item: entry.item, record: entry.record.withRating(rating)),
+    );
+  }
+
+  /// Puts things back as they were before a swipe: [previous] is restored, or
+  /// the record is removed when there was none.
+  Future<void> restore(String mediaId, LibraryEntry? previous) async {
+    if (previous == null) {
+      await remove(mediaId);
+    } else {
+      await _put(previous);
+    }
+  }
+
+  Future<void> remove(String mediaId) async {
+    state = [
+      for (final entry in state)
+        if (entry.record.mediaId != mediaId) entry,
+    ];
+    await _db.delete(mediaId);
+  }
+
+  /// Returns how many snoozed titles were released.
+  Future<int> clearSnoozes() async {
+    final before = state.length;
+    state = [
+      for (final entry in state)
+        if (entry.record.action != SwipeAction.snoozed) entry,
+    ];
+    await _db.clearSnoozes();
+    return before - state.length;
+  }
+
+  Future<void> clearAll() async {
+    state = const [];
+    await _db.clearAll();
+  }
+
+  Future<void> _put(LibraryEntry entry) async {
+    // State first, so the UI never waits on disk.
+    state = [
+      entry,
+      for (final existing in state)
+        if (existing.record.mediaId != entry.record.mediaId) existing,
+    ];
+    await _db.upsert(entry);
+  }
+}
+
+// ── Discover: filters, catalogue, ranked deck ──────────────────────────────
+
+final discoverFiltersProvider =
+    NotifierProvider<DiscoverFiltersController, DiscoverFilters>(
+  DiscoverFiltersController.new,
+);
+
+class DiscoverFiltersController extends Notifier<DiscoverFilters> {
+  @override
+  DiscoverFilters build() {
+    // Onboarding picks are the default language and type filters. Genres only
+    // steer the ranking, so the first deck is not filtered down to nothing.
+    final languages = ref.watch(preferencesProvider.select((p) => p.languages));
+    final types = ref.watch(preferencesProvider.select((p) => p.types));
+    return DiscoverFilters(languages: languages, types: types);
+  }
+
+  void setLanguages(List<String> languages) => state = state.copyWith(
+        languages: languages,
+        minRating: state.minRating,
+        minYear: state.minYear,
+      );
+
+  void setTypes(List<MediaType> types) => state = state.copyWith(
+        types: types,
+        minRating: state.minRating,
+        minYear: state.minYear,
+      );
+
+  void setGenres(List<String> genres) => state = state.copyWith(
+        genres: genres,
+        minRating: state.minRating,
+        minYear: state.minYear,
+      );
+
+  void setMinRating(double? minRating) =>
+      state = state.copyWith(minRating: minRating, minYear: state.minYear);
+
+  void setMinYear(int? minYear) =>
+      state = state.copyWith(minRating: state.minRating, minYear: minYear);
+
+  void clear() => state = const DiscoverFilters();
+}
+
+final catalogProvider = FutureProvider<List<MediaItem>>((ref) {
+  final filters = ref.watch(discoverFiltersProvider);
+  return ref.watch(mediaRepositoryProvider).discover(filters);
+});
+
+class DeckState {
+  const DeckState({
+    this.cards = const [],
+    this.isLoading = false,
+    this.error,
+  });
+
+  final List<DeckCard> cards;
+  final bool isLoading;
+  final String? error;
+}
+
+final deckProvider = NotifierProvider<DeckController, DeckState>(
+  DeckController.new,
+);
+
+class DeckController extends Notifier<DeckState> {
+  /// Card that must stay on top across the next re-rank, so the card the user
+  /// already sees behind the one being swiped does not change under them.
+  String? _pinnedTopId;
+
+  @override
+  DeckState build() {
+    final catalog = ref.watch(catalogProvider);
+    final prefs = ref.watch(preferencesProvider);
+    final history = ref.watch(libraryProvider);
+
+    return catalog.when(
+      loading: () => const DeckState(isLoading: true),
+      error: (error, _) => DeckState(error: error.toString()),
+      data: (items) {
+        final cards = recommendationEngine.rank(
+          candidates: items,
+          history: history,
+          prefs: prefs,
+          now: ref.read(clockProvider)(),
+        );
+        final pinned = cards.indexWhere((c) => c.item.id == _pinnedTopId);
+        if (pinned > 0) cards.insert(0, cards.removeAt(pinned));
+        return DeckState(cards: cards);
+      },
+    );
+  }
+
+  /// Call just before recording a swipe on the top card.
+  void pinNextCard() {
+    final cards = state.cards;
+    _pinnedTopId = cards.length > 1 ? cards[1].item.id : null;
+  }
+
+  /// Call just before undoing a swipe, so the restored card returns on top.
+  void pinCard(String mediaId) => _pinnedTopId = mediaId;
+
+  void reload() => ref.invalidate(catalogProvider);
+}

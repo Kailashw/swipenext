@@ -1,0 +1,96 @@
+# CineSwipe
+
+Swipe to discover and track movies, web series, documentaries and anime.
+Flutter + Material 3, dark theme, Android.
+
+It runs fully offline out of the box: a built-in catalogue of 45 titles and a
+local demo Google account are used until you add a TMDB key and Firebase.
+
+## Run
+
+```bash
+flutter pub get
+flutter run                 # offline demo catalogue + demo sign-in
+flutter analyze
+flutter test
+```
+
+Built and checked with Flutter 3.50 / Dart 3.14. This Flutter version ships
+Material in the `material_ui` package, so widgets are imported from
+`package:material_ui/material_ui.dart`.
+
+### Live data from TMDB
+
+```bash
+flutter run --dart-define=TMDB_API_KEY=your_v3_key
+```
+
+If a request fails, the app quietly falls back to the offline catalogue. The
+source in use is shown at the bottom of the Profile tab.
+
+### Real Google Sign-In
+
+1. Create a Firebase project and add an Android app with the id
+   `com.cineswipe.cineswipe`.
+2. Put `google-services.json` in `android/app/` and apply the
+   `com.google.gms.google-services` Gradle plugin.
+3. Enable the Google provider in Firebase Auth and add your SHA-1.
+
+Without these steps "Continue with Google" signs in a local demo account and
+shows "Running in local demo mode".
+
+## Release signing
+
+1. Create an upload keystore once, outside this repo, and back it up:
+
+   ```bash
+   keytool -genkey -v -keystore ~/keys/cineswipe-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+
+2. Copy `android/key.properties.example` to `android/key.properties` and fill
+   in the path and passwords. That file and any `.jks` are ignored by git.
+3. Build: `flutter build apk --release --obfuscate --split-debug-info=build/symbols`
+
+Without `key.properties` a release build is signed with the debug key so it
+still runs locally. Never distribute a build signed that way.
+
+## Gestures
+
+| Gesture | Action | Effect |
+| --- | --- | --- |
+| Swipe right | Watched | Optional 👍 / 😐 / 👎 pill for 1.5 s |
+| Swipe left | Not interested | Hidden for good, lowers similar titles |
+| Swipe up | Skip for now | Returns after 21 days with a "Skipped earlier" badge |
+| Double tap | Save | Goes to the Watchlist |
+
+The buttons under the stack do the same, plus Undo.
+
+## Ranking
+
+`lib/data/recommendation_engine.dart` scores every unswiped title on device:
+
+- `+3` per genre, language or type shared with a loved or saved title
+- `+1` per genre, language or type shared with an unrated watched title
+- `-2` when the primary genre matches a "not interested" title
+- `0` for snoozed titles
+- a small boost for your onboarding picks, then public rating as a tie-break
+
+## Layout
+
+```
+lib/
+  main.dart
+  core/      theme, router, providers, toast, region languages, genres, mock catalogue
+  data/      models, local_db (sqflite), repositories (TMDB, mock), auth, scorer
+  features/  auth, onboarding, shell, discover, saved, profile
+test/
+  recommendation_engine_test.dart   scoring rules
+  app_flow_test.dart                sign-in → onboarding → gestures → saved → profile
+```
+
+## Notes
+
+- The free watchlist holds 20 titles. The Lifetime Pro card ($11.99) is a local
+  toggle for testing: no billing is connected.
+- The offline catalogue has no poster images, so cards show a gradient with the
+  title. Posters appear once a TMDB key is set.
