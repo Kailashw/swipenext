@@ -29,7 +29,35 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Shared watchlists. The web page at
+                 kailashw.github.io/cineswipe/list.html hands over with this
+                 scheme. The app validates every link before using it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="cineswipe" android:host="list"/>
+            </intent-filter>
+            <!-- The web link itself, for phones where the user has allowed
+                 CineSwipe to open it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="kailashw.github.io" android:path="/cineswipe/list.html"/>
+            </intent-filter>
         </activity>
+        <!-- "Pick for Tonight" home screen widget. -->
+        <receiver
+            android:name=".TonightWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tonight_widget_info"/>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

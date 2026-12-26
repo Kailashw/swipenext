@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,10 +54,36 @@ class _CineSwipeAppState extends ConsumerState<CineSwipeApp> {
       if (!mounted) return;
       unawaited(ref.read(libraryProvider.notifier).refreshStale());
     });
+    unawaited(_listenForLinks());
+  }
+
+  StreamSubscription<Uri>? _links;
+
+  /// Shared-list links that open the app, whether it was closed or running.
+  /// Anything that is not a well-formed list link is ignored.
+  Future<void> _listenForLinks() async {
+    final pending = ref.read(pendingSharedListProvider.notifier);
+    try {
+      final appLinks = AppLinks();
+      _links = appLinks.uriLinkStream.listen(
+        pending.offer,
+        onError: (Object _) {},
+      );
+    } on Exception {
+      // Links are optional; the app works without them.
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_links?.cancel());
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    // Keeps the home screen widget up to date for as long as the app runs.
+    ref.watch(tonightWidgetSyncProvider);
     return MaterialApp.router(
       title: 'CineSwipe',
       debugShowCheckedModeBanner: false,

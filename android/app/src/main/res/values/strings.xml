@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tonight_label">Pick for tonight</string>
+    <string name="tonight_empty">Save a title in CineSwipe to see a pick here</string>
+    <string name="tonight_description">One title from your watchlist, a new one each day</string>
+</resources>

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +10,8 @@ import '../data/models/models.dart';
 import '../data/preferences_store.dart';
 import '../data/recommendation_engine.dart';
 import '../data/remote_config_service.dart';
+import '../data/shared_list.dart';
+import '../data/tonight_widget.dart';
 import '../data/tmdb_media_repository.dart';
 
 /// How old a stored copy of a title may get before it is re-read from the
@@ -476,3 +480,45 @@ class DeckController extends Notifier<DeckState> {
 
   void reload() => ref.invalidate(catalogProvider);
 }
+
+/// A shared list the user opened from a link and has not yet dealt with. It
+/// waits here until they are signed in and past onboarding, then the main
+/// screen offers to import it.
+final pendingSharedListProvider =
+    NotifierProvider<PendingSharedListController, List<SharedTitleRef>?>(
+      PendingSharedListController.new,
+    );
+
+class PendingSharedListController extends Notifier<List<SharedTitleRef>?> {
+  @override
+  List<SharedTitleRef>? build() => null;
+
+  /// Accepts [uri] if it is a well-formed list link and ignores it otherwise.
+  bool offer(Uri? uri) {
+    final refs = SharedList.tryParse(uri);
+    if (refs == null) return false;
+    state = refs;
+    return true;
+  }
+
+  /// Takes the waiting list, leaving nothing behind.
+  List<SharedTitleRef>? take() {
+    final refs = state;
+    state = null;
+    return refs;
+  }
+}
+
+final tonightWidgetProvider = Provider<TonightWidget>((ref) => TonightWidget());
+
+/// Keeps the home screen widget in step with the watchlist and with sign-in.
+/// Read it once at start-up; it then follows every change by itself.
+final tonightWidgetSyncProvider = Provider<void>((ref) {
+  final widget = ref.watch(tonightWidgetProvider);
+  final signedIn = ref.watch(authControllerProvider) != null;
+  final watchlist = [
+    for (final entry in ref.watch(libraryProvider))
+      if (entry.record.action == SwipeAction.saved) entry.item,
+  ];
+  unawaited(widget.update(watchlist, signedIn: signedIn));
+});

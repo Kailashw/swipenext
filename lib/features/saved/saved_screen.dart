@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../discover/widgets/media_details_sheet.dart';
 import '../discover/widgets/poster_image.dart';
+import '../share/share_list_sheet.dart';
 
 class SavedScreen extends ConsumerStatefulWidget {
   const SavedScreen({super.key});
@@ -99,7 +100,17 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                   'Saved',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Share watchlist',
+                  onPressed: watchlist.isEmpty
+                      ? null
+                      : () => showShareListSheet(
+                          context,
+                          watchlist.map((e) => e.item).toList(),
+                        ),
+                  icon: const Icon(Icons.ios_share_rounded),
+                ),
                 // The button takes what is left, so the title never wraps.
                 Expanded(
                   child: Align(

@@ -74,6 +74,18 @@ when Google sign-in fails, the app shows an error and stays signed out.
 Without `key.properties` a release build is signed with the debug key so it
 still runs locally. Never distribute a build signed that way.
 
+## Sharing and the home screen widget
+
+- **Share a watchlist** (Saved tab, share icon): a link, a QR code of the same
+  link, or a 1080 × 1920 picture. All three are made on the phone. The link is
+  `https://kailashw.github.io/cineswipe/list.html#v=1&i=…` and carries TMDB ids
+  only, at most 40. That page (`docs/list.html`) hands over to the app with
+  `cineswipe://list?…`; the app validates the link and shows an import sheet.
+  Titles from the built-in demo catalogue have no TMDB id and cannot be linked.
+- **Pick for Tonight widget** (Android): shows one of the seven newest
+  watchlist titles and moves to the next each day without the app running.
+  There is no iOS widget; this project has no iOS target.
+
 ## Gestures
 
 | Gesture | Action | Effect |

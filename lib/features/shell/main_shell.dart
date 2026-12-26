@@ -1,11 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/providers.dart';
 
 import '../discover/discover_screen.dart';
 import '../profile/profile_screen.dart';
 import '../saved/saved_screen.dart';
+import '../share/import_list_sheet.dart';
 
 /// Three-tab shell. Always opens on the centre Discover tab.
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
   static const int savedTab = 0;
@@ -13,14 +17,32 @@ class MainShell extends StatefulWidget {
   static const int profileTab = 2;
 
   @override
-  State<MainShell> createState() => _MainShellState();
+  ConsumerState<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends ConsumerState<MainShell> {
   int _index = MainShell.discoverTab;
 
   @override
+  void initState() {
+    super.initState();
+    // A link opened before sign-in or onboarding has been waiting for this.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _offerSharedList());
+  }
+
+  void _offerSharedList() {
+    if (!mounted) return;
+    final refs = ref.read(pendingSharedListProvider.notifier).take();
+    if (refs == null) return;
+    setState(() => _index = MainShell.savedTab);
+    showImportListSheet(context, refs);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen(pendingSharedListProvider, (_, next) {
+      if (next != null) _offerSharedList();
+    });
     return Scaffold(
       body: IndexedStack(
         index: _index,
