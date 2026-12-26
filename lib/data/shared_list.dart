@@ -55,7 +55,7 @@ class SharedTitleRef {
 /// Turns a list of titles into a link and back. No server is involved: the
 /// whole list is in the link itself.
 ///
-/// The web form is `https://kailashw.github.io/cineswipe/list.html#v=1&i=…`.
+/// The web form is `https://kailashw.github.io/swipenext/list.html#v=1&i=…`.
 /// The list sits after the `#`, which browsers never send to the web server.
 /// That page hands over to the app with `swipenext://list?v=1&i=…`.
 abstract final class SharedList {
@@ -63,7 +63,7 @@ abstract final class SharedList {
   static const int maxTitles = 40;
 
   static const String _host = 'kailashw.github.io';
-  static const String _path = '/cineswipe/list.html';
+  static const String _path = '/swipenext/list.html';
   static const String appScheme = 'swipenext';
   static const String _appHost = 'list';
   static const String _version = '1';

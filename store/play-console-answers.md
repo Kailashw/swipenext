@@ -14,14 +14,13 @@ The name was checked on Google Play (UAE storefront) and by web search on
 26 December 2026: no app, company or trademark called SwipeNext was found.
 This was not a formal trademark search. The app was first called CineSwipe,
 which another app on Google Play already uses. The package id is
-`io.github.kailashw.swipenext`. The web addresses still contain `cineswipe`
-until the GitHub repository is renamed.
+`io.github.kailashw.swipenext`.
 
 Screenshots must not show real film posters or other companies' logos.
 
 ## Privacy policy
 
-`https://kailashw.github.io/cineswipe/privacy.html`
+`https://kailashw.github.io/swipenext/privacy.html`
 
 ## App access
 
@@ -44,7 +43,7 @@ No, the app does not contain ads.
 | Does your app collect or share any of the required user data types? | Yes |
 | Is all of the user data collected by your app encrypted in transit? | Yes |
 | Which methods of account creation does your app support? | OAuth |
-| Delete account URL | `https://kailashw.github.io/cineswipe/delete-account.html` |
+| Delete account URL | `https://kailashw.github.io/swipenext/delete-account.html` |
 | Do you provide a way for users to request that some or all of their data is deleted, without deleting their account? | No |
 
 ### Data types

@@ -6,7 +6,7 @@ import 'safe_url.dart';
 /// Public pages, served by GitHub Pages from the repo's docs/ folder.
 abstract final class AppLinks {
   static final privacyPolicy = Uri.parse(
-    'https://kailashw.github.io/cineswipe/privacy.html',
+    'https://kailashw.github.io/swipenext/privacy.html',
   );
 }
 

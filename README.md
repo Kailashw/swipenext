@@ -112,7 +112,7 @@ sheet. Tapping a service opens TMDB's page for the title, which has the links.
 
 - **Share a watchlist** (Saved tab, share icon): a link, a QR code of the same
   link, or a 1080 × 1920 picture. All three are made on the phone. The link is
-  `https://kailashw.github.io/cineswipe/list.html#v=1&i=…` and carries TMDB ids
+  `https://kailashw.github.io/swipenext/list.html#v=1&i=…` and carries TMDB ids
   only, at most 40. That page (`docs/list.html`) hands over to the app with
   `swipenext://list?…`; the app validates the link and shows an import sheet.
   Titles from the built-in demo catalogue have no TMDB id and cannot be linked.

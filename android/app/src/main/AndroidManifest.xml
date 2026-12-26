@@ -30,7 +30,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- Shared watchlists. The web page at
-                 kailashw.github.io/cineswipe/list.html hands over with this
+                 kailashw.github.io/swipenext/list.html hands over with this
                  scheme. The app validates every link before using it. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -44,7 +44,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="kailashw.github.io" android:path="/cineswipe/list.html"/>
+                <data android:scheme="https" android:host="kailashw.github.io" android:path="/swipenext/list.html"/>
             </intent-filter>
         </activity>
         <!-- "Pick for Tonight" home screen widget. -->

@@ -17,7 +17,7 @@ MediaItem _item(String id, {MediaType type = MediaType.movie, int year = 2010}) 
     );
 
 void main() {
-  const base = 'https://kailashw.github.io/cineswipe/list.html';
+  const base = 'https://kailashw.github.io/swipenext/list.html';
 
   test('a list survives the trip through a link', () {
     final refs = SharedList.refsFor([
@@ -80,13 +80,13 @@ void main() {
       for (var i = 1; i <= SharedList.maxTitles + 1; i++) 'm0$i',
     ].join('.');
     for (final bad in [
-      'http://kailashw.github.io/cineswipe/list.html#v=1&i=m027205',
-      'https://evil.example/cineswipe/list.html#v=1&i=m027205',
-      'https://kailashw.github.io.evil.example/cineswipe/list.html#v=1&i=m01',
-      'https://user@kailashw.github.io/cineswipe/list.html#v=1&i=m027205',
-      'https://kailashw.github.io:8443/cineswipe/list.html#v=1&i=m027205',
-      'https://kailashw.github.io/cineswipe/other.html#v=1&i=m027205',
-      'https://kailashw.github.io/cineswipe/list.html?x=1#v=1&i=m027205',
+      'http://kailashw.github.io/swipenext/list.html#v=1&i=m027205',
+      'https://evil.example/swipenext/list.html#v=1&i=m027205',
+      'https://kailashw.github.io.evil.example/swipenext/list.html#v=1&i=m01',
+      'https://user@kailashw.github.io/swipenext/list.html#v=1&i=m027205',
+      'https://kailashw.github.io:8443/swipenext/list.html#v=1&i=m027205',
+      'https://kailashw.github.io/swipenext/other.html#v=1&i=m027205',
+      'https://kailashw.github.io/swipenext/list.html?x=1#v=1&i=m027205',
       '$base#v=2&i=m027205',
       '$base#i=m027205&v=1',
       '$base#v=1&i=',
