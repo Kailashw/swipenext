@@ -60,6 +60,16 @@ when Google sign-in fails, the app shows an error and stays signed out.
 2. Copy `android/key.properties.example` to `android/key.properties` and fill
    in the path and passwords. That file and any `.jks` are ignored by git.
 3. Build: `flutter build apk --release --obfuscate --split-debug-info=build/symbols`
+4. Release builds send crashes to Firebase Crashlytics. Because the build is
+   obfuscated, upload its symbols after each build so reports are readable
+   (needs the Firebase CLI, signed in):
+
+   ```bash
+   firebase crashlytics:symbols:upload --app=FIREBASE_ANDROID_APP_ID build/symbols
+   ```
+
+   The app ID is `mobilesdk_app_id` in `android/app/google-services.json`.
+   Debug and profile builds, and builds without that file, report nothing.
 
 Without `key.properties` a release build is signed with the debug key so it
 still runs locally. Never distribute a build signed that way.

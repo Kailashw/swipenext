@@ -37,7 +37,7 @@ No, the app does not contain ads.
 "Collected" means sent off the device. Swipe history, watchlist and
 preferences never leave the phone, so they are not declared.
 
-Tick only these, all under **Personal info**:
+Tick these three under **Personal info**:
 
 | Data type | Why it is declared |
 |---|---|
@@ -54,21 +54,36 @@ For each of the three, answer the follow-up questions the same way:
 | Is this data required, or can users choose? | Required (the app cannot be used without signing in) |
 | Why is this data collected? | Account management. Also tick App functionality for Name and Email address, which are shown on the Profile screen. |
 
+Also tick these, for Firebase Crashlytics (release builds send a report when
+the app crashes):
+
+| Category | Data type | Why it is declared |
+|---|---|---|
+| App info and performance | Crash logs | Stack trace, error type and message |
+| App info and performance | Diagnostics | Phone model, Android version, free memory and storage at the time of the crash |
+| Device or other IDs | Device or other IDs | Crashlytics installation UUID and Firebase installation ID, random and per install |
+
+For each of these three:
+
+| Question | Answer |
+|---|---|
+| Collected, shared, or both? | Collected only |
+| Is this data processed ephemerally? | No (kept 90 days) |
+| Is this data required, or can users choose? | Required (the app has no setting to turn crash reports off) |
+| Why is this data collected? | Analytics. Check this against Firebase's "Prepare for Google Play's data disclosure requirements" page before submitting; it does not mean the app has usage analytics. |
+
 ### Not declared, and why
 
 - **Location, contacts, photos, files, messages, audio, calendar, health,
   financial info:** not accessed.
 - **App activity (swipes, watchlist, preferences):** stored only on the device.
-- **Device or other IDs:** none. The app has no advertising ID permission and
-  does not include Firebase Installations, Analytics or Crashlytics.
+- **Advertising ID:** not used. The app has no advertising ID permission and
+  does not include Firebase Analytics.
 - **IP address:** Firebase Authentication and TMDB see it as part of any
   network request. Play's form has no separate IP address type; it is covered
   in the privacy policy.
 - **Requests to TMDB:** carry the chosen filters (language, genre, type) and no
   account information.
-
-Revisit this section when crash reporting is added: Crashlytics adds
-"Crash logs", "Diagnostics" and "Device or other IDs".
 
 ## Advertising ID
 

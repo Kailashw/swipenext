@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/crash_reporting.dart';
 import 'core/providers.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
@@ -21,6 +22,7 @@ Future<void> main() async {
   // Debug builds without Firebase get a local demo account; release builds
   // never do.
   final auth = await createAuthRepository(prefs);
+  await startCrashReporting();
 
   runApp(
     ProviderScope(

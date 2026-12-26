@@ -19,7 +19,8 @@
 <ul>
   <li>You sign in with Google. Google stores your name, email address and profile photo for that sign-in.</li>
   <li>Your swipes, watchlist and preferences stay on your phone. They are never sent to me.</li>
-  <li>The app is free, with no ads, no analytics and no tracking.</li>
+  <li>The app is free, with no ads and no tracking of what you do in it.</li>
+  <li>If the app crashes, a crash report with no name or email address is sent to me through Google, so I can fix the problem.</li>
   <li>You can delete your account and all your data from inside the app at any time.</li>
 </ul>
 </div>
@@ -30,17 +31,21 @@
 <tr><td>Name, email address, profile photo address and an account ID from your Google account</td><td>Google Firebase Authentication, and on your phone while you are signed in</td><td>To sign you in and show your name and photo on the Profile screen</td></tr>
 <tr><td>Swipe history: titles you marked watched, saved, not interested or snoozed</td><td>Only on your phone</td><td>To build your watchlist and choose which titles to show next</td></tr>
 <tr><td>Preferences: languages, genres and content types you picked</td><td>Only on your phone</td><td>To filter the catalogue</td></tr>
+<tr><td>Crash reports: what went wrong in the app's code, the app version, your phone's model, Android version and free memory and storage, the time, and a random ID for this installation of the app</td><td>Google Firebase Crashlytics</td><td>To find and fix crashes, and to count how many installations a crash affects</td></tr>
 <tr><td>Poster images of titles you were shown</td><td>A temporary cache on your phone</td><td>So posters load quickly</td></tr>
 </table>
 
 <p>Recommendations are worked out on your phone from your own swipes. Your swipe history and preferences are not uploaded, and they are excluded from Android cloud backup and phone-to-phone transfer.</p>
 
 <h3>What the app does not collect</h3>
-<p>The app does not collect your location, contacts, photos, files, microphone or camera input, advertising ID or phone number. It asks for no Android permission that needs your approval. It uses internet access, and the Google sign-in component it includes can use your phone's screen lock or fingerprint check when Google asks you to confirm it is you; the app itself never sees that information. It contains no advertising or analytics software.</p>
+<p>The app does not collect your location, contacts, photos, files, microphone or camera input, advertising ID or phone number. It asks for no Android permission that needs your approval. It uses internet access, and the Google sign-in component it includes can use your phone's screen lock or fingerprint check when Google asks you to confirm it is you; the app itself never sees that information. It contains no advertising software, and it does not record which screens you open or what you tap. The only diagnostic software it contains is Google Firebase Crashlytics, described below.</p>
 
 <h2>Other services the app uses</h2>
 <h3>Google (sign-in)</h3>
 <p>Sign-in is provided by Google Sign-In and Google Firebase Authentication. When you sign in, Google receives and stores the account details listed above, and, as part of running the service, technical details such as your IP address and device type. Firebase Authentication runs in data centres in the United States. Google's handling is described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and in <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a>.</p>
+
+<h3>Google Firebase Crashlytics (crash reports)</h3>
+<p>When the app crashes or hits an error it cannot recover from, it sends a report to Google Firebase Crashlytics. A report contains the technical details listed in the table above. It does not contain your name, email address or account ID, and it does not contain your swipe history, watchlist or preferences. The random installation ID in a report is created by the app; it is not your advertising ID, and uninstalling the app discards it. As with any internet request, Google also sees your IP address. Google may process crash reports in any country where it has facilities. Its handling is described in <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a>.</p>
 
 <h3>TMDB (catalogue and posters)</h3>
 <p>Titles, descriptions and posters come from <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a>. To load them, the app sends TMDB the filters in use (for example language, genre and content type). As with any internet request, TMDB also sees your IP address. The app does not send TMDB your name, email address, account ID or swipe history. TMDB's handling is described in the <a href="https://www.themoviedb.org/privacy-policy">TMDB privacy policy</a>.</p>
@@ -50,11 +55,12 @@
 <p>CineSwipe is free. It has no purchases or subscriptions and does not handle payment details.</p>
 
 <h2>Sharing</h2>
-<p>I do not sell your information and do not share it with anyone, other than the services named above, which need it to provide sign-in and the catalogue. I may disclose information if the law requires it.</p>
+<p>I do not sell your information and do not share it with anyone, other than the services named above, which need it to provide sign-in, crash reports and the catalogue. I may disclose information if the law requires it.</p>
 
 <h2>How long information is kept</h2>
 <ul>
   <li><strong>Account details</strong> are kept by Google Firebase until you delete your account.</li>
+  <li><strong>Crash reports</strong> are kept by Google for 90 days and then removed. They are not linked to your account, so deleting your account does not remove them sooner.</li>
   <li><strong>Information on your phone</strong> is kept until you delete your account in the app, clear the app's data, or uninstall the app.</li>
   <li>After an account is deleted, Google may keep backup copies and security logs for a limited period (up to 180 days, according to Firebase's documentation) before they are removed.</li>
 </ul>

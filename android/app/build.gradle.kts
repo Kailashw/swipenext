@@ -76,4 +76,6 @@ flutter {
 // runs in local demo mode. The file is not committed.
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+    // Crash reporting needs the Firebase project too.
+    apply(plugin = "com.google.firebase.crashlytics")
 }
