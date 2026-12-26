@@ -145,8 +145,39 @@ class AuthController extends Notifier<AppUser?> {
     await ref.read(libraryProvider.notifier).clearAll();
     await ref.read(preferencesProvider.notifier).reset();
     await ref.read(sharedPreferencesProvider).remove(dataOwnerKey);
+    await ref.read(tutorialPendingProvider.notifier).done();
     state = null;
     return result;
+  }
+}
+
+// ── Tutorial ───────────────────────────────────────────────────────────────
+
+/// True from the end of onboarding until the new user has seen the tutorial
+/// (or skipped it). People who onboarded before the tutorial existed never
+/// have it set, so it is not sprung on them; they find it in Profile.
+final tutorialPendingProvider =
+    NotifierProvider<TutorialPendingController, bool>(
+  TutorialPendingController.new,
+);
+
+class TutorialPendingController extends Notifier<bool> {
+  static const prefsKey = 'tutorial_pending';
+
+  @override
+  bool build() =>
+      ref.watch(sharedPreferencesProvider).getBool(prefsKey) ?? false;
+
+  /// Call when onboarding finishes.
+  Future<void> request() {
+    state = true;
+    return ref.read(sharedPreferencesProvider).setBool(prefsKey, true);
+  }
+
+  /// Call when the tutorial is finished or skipped.
+  Future<void> done() {
+    state = false;
+    return ref.read(sharedPreferencesProvider).remove(prefsKey);
   }
 }
 

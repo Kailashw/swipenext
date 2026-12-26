@@ -88,6 +88,11 @@ void main() {
     await tester.tap(find.text('Start Swiping'));
     await tester.pumpAndSettle();
 
+    // ── A new user gets the tutorial first; skipping it leads to Discover ──
+    expect(find.text('Swipe to sort'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
     // ── Lands on the centre Discover tab with a ranked deck ──
     expect(find.byType(SwipeDeck), findsOneWidget);
     final deck = container.read(deckProvider);

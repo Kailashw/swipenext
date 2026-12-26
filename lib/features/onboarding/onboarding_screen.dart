@@ -61,7 +61,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     final current = ref.read(preferencesProvider);
-    // The router sends the user to the Discover tab once this flag is set.
+    // A new user is shown the tutorial before Discover.
+    await ref.read(tutorialPendingProvider.notifier).request();
+    // The router moves the user on once this flag is set.
     await ref.read(preferencesProvider.notifier).save(
           current.copyWith(
             languages: _languages.toList(),
