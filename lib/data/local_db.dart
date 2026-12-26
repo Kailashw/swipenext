@@ -5,7 +5,8 @@ import 'package:sqflite/sqflite.dart';
 
 import 'models/models.dart';
 
-/// sqflite store for swipe history, the watchlist and snooze timestamps.
+/// sqflite store for swipe history, the watchlist, snooze timestamps and the
+/// "Where to Watch" cache.
 ///
 /// Each row keeps a JSON snapshot of the title so the watchlist still renders
 /// when the catalogue source changes or the device is offline.
@@ -26,19 +27,81 @@ class LocalDb {
     _db = await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 1,
-        onCreate: (db, version) => db.execute('''
-          CREATE TABLE $_table (
-            media_id TEXT PRIMARY KEY,
-            action TEXT NOT NULL,
-            quick_rating TEXT,
-            timestamp INTEGER NOT NULL,
-            snoozed_until INTEGER,
-            media_json TEXT NOT NULL
-          )
-        '''),
+        version: schemaVersion,
+        onCreate: (db, version) async {
+          await db.execute('''
+            CREATE TABLE $_table (
+              media_id TEXT PRIMARY KEY,
+              action TEXT NOT NULL,
+              quick_rating TEXT,
+              timestamp INTEGER NOT NULL,
+              snoozed_until INTEGER,
+              media_json TEXT NOT NULL,
+              trakt_id INTEGER,
+              imdb_id TEXT,
+              tmdb_id INTEGER,
+              tvdb_id INTEGER
+            )
+          ''');
+          await _createWhereToWatchCache(db);
+        },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) await _upgradeToV2(db);
+        },
       ),
     );
+  }
+
+  /// Version 2 adds the external id columns and the "Where to Watch" cache.
+  static const int schemaVersion = 2;
+
+  static const String _cacheTable = 'where_to_watch_cache';
+
+  static Future<void> _createWhereToWatchCache(Database db) => db.execute('''
+        CREATE TABLE IF NOT EXISTS $_cacheTable (
+          cache_key TEXT PRIMARY KEY,
+          fetched_at INTEGER NOT NULL,
+          options_json TEXT NOT NULL
+        )
+      ''');
+
+  static Future<void> _upgradeToV2(Database db) async {
+    final existing = {
+      for (final column in await db.rawQuery('PRAGMA table_info($_table)'))
+        column['name'] as String,
+    };
+    const added = {
+      'trakt_id': 'INTEGER',
+      'imdb_id': 'TEXT',
+      'tmdb_id': 'INTEGER',
+      'tvdb_id': 'INTEGER',
+    };
+    for (final MapEntry(key: name, value: type) in added.entries) {
+      // Skipped if an interrupted upgrade already added the column.
+      if (existing.contains(name)) continue;
+      await db.execute('ALTER TABLE $_table ADD COLUMN $name $type');
+    }
+
+    // Rows saved from TMDB before this version carry the TMDB number only
+    // inside media_id ("tmdb_movie_27205").
+    final rows = await db.query(
+      _table,
+      columns: ['media_id'],
+      where: "media_id LIKE 'tmdb\\_%' ESCAPE '\\'",
+    );
+    for (final row in rows) {
+      final mediaId = row['media_id'] as String;
+      final tmdbId = MediaItem.tmdbIdFromLegacyId(mediaId);
+      if (tmdbId == null) continue;
+      await db.update(
+        _table,
+        {'tmdb_id': tmdbId},
+        where: 'media_id = ?',
+        whereArgs: [mediaId],
+      );
+    }
+
+    await _createWhereToWatchCache(db);
   }
 
   Database get _database {
@@ -64,6 +127,10 @@ class LocalDb {
         'timestamp': record.timestamp.millisecondsSinceEpoch,
         'snoozed_until': record.snoozedUntil?.millisecondsSinceEpoch,
         'media_json': jsonEncode(entry.item.toJson()),
+        'trakt_id': entry.item.traktId,
+        'imdb_id': entry.item.imdbId,
+        'tmdb_id': entry.item.tmdbId,
+        'tvdb_id': entry.item.tvdbId,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
@@ -88,6 +155,56 @@ class LocalDb {
 
   Future<void> clearAll() async {
     await _database.delete(_table);
+    await _database.delete(_cacheTable);
+  }
+
+  /// Cached "Where to Watch" results for [cacheKey], or null when there are
+  /// none or they are older than [maxAge]. An empty list is a real answer:
+  /// the title was looked up and is not available anywhere.
+  Future<List<StreamingOption>?> readWhereToWatch(
+    String cacheKey, {
+    required DateTime now,
+    Duration maxAge = const Duration(days: 7),
+  }) async {
+    final rows = await _database.query(
+      _cacheTable,
+      where: 'cache_key = ?',
+      whereArgs: [cacheKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+
+    final fetchedAt = DateTime.fromMillisecondsSinceEpoch(
+      rows.first['fetched_at'] as int,
+    );
+    final age = now.difference(fetchedAt);
+    if (age.isNegative || age > maxAge) return null;
+
+    try {
+      final decoded = jsonDecode(rows.first['options_json'] as String);
+      if (decoded is! List) return null;
+      return [
+        for (final raw in decoded) ?StreamingOption.tryFromMap(raw),
+      ];
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> writeWhereToWatch(
+    String cacheKey,
+    List<StreamingOption> options, {
+    required DateTime now,
+  }) async {
+    await _database.insert(
+      _cacheTable,
+      {
+        'cache_key': cacheKey,
+        'fetched_at': now.millisecondsSinceEpoch,
+        'options_json': jsonEncode([for (final o in options) o.toMap()]),
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   Future<void> close() async {

@@ -7,6 +7,7 @@ import '../data/media_repository.dart';
 import '../data/models/models.dart';
 import '../data/preferences_store.dart';
 import '../data/recommendation_engine.dart';
+import '../data/remote_config_service.dart';
 import '../data/tmdb_media_repository.dart';
 
 /// How long "Skip for now" hides a title.
@@ -34,6 +35,29 @@ final mediaRepositoryProvider = Provider<MediaRepository>(
 );
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+// ── Remote config ──────────────────────────────────────────────────────────
+
+final remoteConfigServiceProvider = Provider<RemoteConfigService>(
+  (ref) => RemoteConfigService(prefs: ref.watch(sharedPreferencesProvider)),
+);
+
+final remoteConfigProvider =
+    NotifierProvider<RemoteConfigController, RemoteConfig>(
+  RemoteConfigController.new,
+);
+
+/// Starts from the last config stored on the device, so the app never waits
+/// on the network, then swaps in the fetched one when [refresh] completes.
+class RemoteConfigController extends Notifier<RemoteConfig> {
+  @override
+  RemoteConfig build() => ref.watch(remoteConfigServiceProvider).cached;
+
+  Future<void> refresh() async {
+    final fetched = await ref.read(remoteConfigServiceProvider).refresh();
+    if (ref.mounted && fetched != state) state = fetched;
+  }
+}
 
 const recommendationEngine = RecommendationEngine();
 

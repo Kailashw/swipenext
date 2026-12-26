@@ -228,6 +228,8 @@ class TmdbMediaRepository implements MediaRepository {
       runtimeOrEpisodes: '',
       overview: (raw['overview'] ?? '').toString(),
       posterUrl: posterUrl(raw['poster_path']?.toString()),
+      tmdbId: (raw['id'] as num?)?.toInt(),
+      ratingSourceLabel: 'TMDB',
     );
   }
 
