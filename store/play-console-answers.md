@@ -1,8 +1,22 @@
-# Play Console answers for CineSwipe
+# Play Console answers for SwipeNext
 
 Draft answers for the App content section of Play Console, based on what the
 1.0.0 code does. Question wording in the console may differ slightly. Review
 before submitting: the declarations are the developer's responsibility.
+
+## Store listing
+
+- **App name (30 characters max):** `SwipeNext: Movie & TV Picks` (27)
+- **Short description (80 max):** `Swipe through movies and series, save the good ones, pick one for tonight.` (74)
+- **Name on the phone:** `SwipeNext`
+
+The name was checked on Google Play (UAE storefront) and by web search on
+26 December 2026: no app, company or trademark called SwipeNext was found.
+This was not a formal trademark search. The app was first called CineSwipe,
+which another app on Google Play already uses; the package id and the web
+addresses still contain `cineswipe`, which users do not see as the name.
+
+Screenshots must not show real film posters or other companies' logos.
 
 ## Privacy policy
 

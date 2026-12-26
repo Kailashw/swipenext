@@ -1,4 +1,4 @@
-# CineSwipe
+# SwipeNext
 
 Swipe to discover and track movies, web series, documentaries and anime.
 Flutter + Material 3, dark theme, Android.

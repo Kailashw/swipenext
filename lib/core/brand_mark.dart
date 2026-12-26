@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
-/// The CineSwipe mark: three fanned cards, the gold one in front.
+/// The SwipeNext mark: three fanned cards, the gold one in front.
 ///
 /// Drawn in code so the sign-in screen and the launcher icon (rendered from
 /// this widget by `tool/render_icons.dart`) cannot drift apart.

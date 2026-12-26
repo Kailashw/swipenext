@@ -128,7 +128,7 @@ class _Brand extends StatelessWidget {
         const BrandMark(),
         const SizedBox(height: 28),
         const Text(
-          'CineSwipe',
+          'SwipeNext',
           style: TextStyle(
             fontSize: 44,
             fontWeight: FontWeight.w900,

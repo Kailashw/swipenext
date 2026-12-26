@@ -2,7 +2,7 @@
     <!-- Needed in release builds for TMDB, posters and Google Sign-In. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="CineSwipe"
+        android:label="SwipeNext"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -39,7 +39,7 @@
                 <data android:scheme="cineswipe" android:host="list"/>
             </intent-filter>
             <!-- The web link itself, for phones where the user has allowed
-                 CineSwipe to open it. -->
+                 SwipeNext to open it. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>

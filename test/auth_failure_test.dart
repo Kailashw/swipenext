@@ -58,7 +58,7 @@ void main() {
               .overrideWithValue(const UnavailableAuthRepository()),
           mediaRepositoryProvider.overrideWithValue(const MockMediaRepository()),
         ],
-        child: const CineSwipeApp(),
+        child: const SwipeNextApp(),
       ),
     );
     await tester.pumpAndSettle();
@@ -75,7 +75,7 @@ void main() {
     expect(find.text('Continue with Google'), findsOneWidget);
 
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(CineSwipeApp)),
+      tester.element(find.byType(SwipeNextApp)),
     );
     expect(container.read(authControllerProvider), isNull);
 

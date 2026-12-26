@@ -93,7 +93,7 @@ class _ShareListSheetState extends ConsumerState<ShareListSheet> {
       await SharePlus.instance.share(
         ShareParams(
           text: SharedList.messageFor(_shareable, link),
-          subject: 'My CineSwipe watchlist',
+          subject: 'My SwipeNext watchlist',
         ),
       );
     } on Exception {
@@ -119,13 +119,13 @@ class _ShareListSheetState extends ConsumerState<ShareListSheet> {
       if (bytes == null) throw StateError('no image data');
 
       final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/cineswipe-watchlist.png');
+      final file = File('${dir.path}/swipenext-watchlist.png');
       await file.writeAsBytes(bytes.buffer.asUint8List(), flush: true);
 
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'image/png')],
-          text: 'My CineSwipe watchlist',
+          text: 'My SwipeNext watchlist',
         ),
       );
     } on Exception {
@@ -318,7 +318,7 @@ class ShareCard extends StatelessWidget {
                   const SizedBox(width: 26),
                   const Expanded(
                     child: Text(
-                      'CineSwipe',
+                      'SwipeNext',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 54,

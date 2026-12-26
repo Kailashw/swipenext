@@ -170,7 +170,7 @@ class ProfileScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete your account?'),
         content: Text(
-          'This permanently deletes your CineSwipe account, swipe history, '
+          'This permanently deletes your SwipeNext account, swipe history, '
           'watchlist and preferences. It cannot be undone.'
           '${user?.isDemo ?? true ? '' : '\n\nYou will be asked to confirm '
                     'with your Google account first.'}',

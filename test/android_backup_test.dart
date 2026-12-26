@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Android restores an app's backed-up data when it is reinstalled. With
-/// backups on, someone who deleted CineSwipe and installed it again got their
+/// backups on, someone who deleted SwipeNext and installed it again got their
 /// old languages, genres and swipes back instead of a fresh start.
 void main() {
   test('Android backup and device transfer stay switched off', () {

@@ -43,13 +43,13 @@ void main() {
             const MockMediaRepository(),
           ),
         ],
-        child: const CineSwipeApp(),
+        child: const SwipeNextApp(),
       ),
     );
     await tester.pumpAndSettle();
 
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(CineSwipeApp)),
+      tester.element(find.byType(SwipeNextApp)),
     );
     List<LibraryEntry> library() => container.read(libraryProvider);
     String topTitle() => container.read(deckProvider).cards.first.item.title;

@@ -33,19 +33,19 @@ Future<void> main() async {
         initialLibraryProvider.overrideWithValue(library),
         authRepositoryProvider.overrideWithValue(auth),
       ],
-      child: const CineSwipeApp(),
+      child: const SwipeNextApp(),
     ),
   );
 }
 
-class CineSwipeApp extends ConsumerStatefulWidget {
-  const CineSwipeApp({super.key});
+class SwipeNextApp extends ConsumerStatefulWidget {
+  const SwipeNextApp({super.key});
 
   @override
-  ConsumerState<CineSwipeApp> createState() => _CineSwipeAppState();
+  ConsumerState<SwipeNextApp> createState() => _SwipeNextAppState();
 }
 
-class _CineSwipeAppState extends ConsumerState<CineSwipeApp> {
+class _SwipeNextAppState extends ConsumerState<SwipeNextApp> {
   @override
   void initState() {
     super.initState();
@@ -85,7 +85,7 @@ class _CineSwipeAppState extends ConsumerState<CineSwipeApp> {
     // Keeps the home screen widget up to date for as long as the app runs.
     ref.watch(tonightWidgetSyncProvider);
     return MaterialApp.router(
-      title: 'CineSwipe',
+      title: 'SwipeNext',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
       darkTheme: AppTheme.dark(),

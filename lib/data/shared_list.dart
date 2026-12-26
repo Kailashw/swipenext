@@ -1,7 +1,7 @@
 import 'models/models.dart';
 
 /// One title in a shared list: which TMDB catalogue it is in (movie or TV),
-/// how CineSwipe files it, and its TMDB id. Nothing else travels in a link.
+/// how SwipeNext files it, and its TMDB id. Nothing else travels in a link.
 class SharedTitleRef {
   const SharedTitleRef({
     required this.isTv,
@@ -138,10 +138,10 @@ abstract final class SharedList {
         '• ${item.title}${item.year > 0 ? ' (${item.year})' : ''}',
     ];
     return [
-      'My CineSwipe watchlist:',
+      'My SwipeNext watchlist:',
       ...lines,
       '',
-      'Open it in CineSwipe: $link',
+      'Open it in SwipeNext: $link',
     ].join('\n');
   }
 }

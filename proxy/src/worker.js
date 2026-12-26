@@ -1,4 +1,4 @@
-// CineSwipe catalogue proxy (Cloudflare Worker).
+// SwipeNext catalogue proxy (Cloudflare Worker).
 //
 // The app calls this instead of TMDB, and this adds the TMDB key, which is
 // stored as a Worker secret and never leaves Cloudflare. It is not a general
