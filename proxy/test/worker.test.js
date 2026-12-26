@@ -38,7 +38,7 @@ test('forwards a discover request and adds the key', async () => {
   assert.equal(sent.searchParams.get('page'), '2');
   assert.equal(sent.searchParams.get('with_original_language'), 'en|hi');
   assert.equal(sent.searchParams.get('include_adult'), 'false');
-  assert.equal(tmdb.calls[0].init.redirect, 'error');
+  assert.equal(tmdb.calls[0].init.redirect, 'manual');
 });
 
 test('forwards title details for movies and series', async () => {
@@ -179,4 +179,11 @@ test('the built-in fetch is used when none is passed in', async () => {
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test('a redirect from upstream is not followed', async () => {
+  const fetchImpl = async () =>
+    new Response(null, { status: 302, headers: { location: 'https://elsewhere.example/' } });
+  const res = await get('/tmdb/movie/27205', fetchImpl);
+  assert.equal(res.status, 502);
 });

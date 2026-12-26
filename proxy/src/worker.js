@@ -115,7 +115,9 @@ export async function handle(request, env, ctx, fetchImpl = defaultFetch) {
   try {
     upstream = await fetchImpl(target.url, {
       headers: { accept: 'application/json' },
-      redirect: 'error',
+      // Workers accepts only 'follow' and 'manual'. With 'manual' a redirect
+      // comes back as a 3xx, which is refused below.
+      redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
