@@ -1,0 +1,143 @@
+// CineSwipe catalogue proxy (Cloudflare Worker).
+//
+// The app calls this instead of TMDB, and this adds the TMDB key, which is
+// stored as a Worker secret and never leaves Cloudflare. It is not a general
+// relay: it forwards four read-only TMDB endpoints, with only the parameters
+// the app uses, each checked against a strict pattern.
+
+const TMDB = 'https://api.themoviedb.org/3';
+const TIMEOUT_MS = 8000;
+const CACHE_SECONDS = 3600;
+
+const ID_LIST = /^\d{1,6}(?:[,|]\d{1,6}){0,19}$/;
+const LANGUAGES = /^[a-z]{2}(?:\|[a-z]{2}){0,39}$/;
+const YEAR_START = /^(?:19|20)\d{2}-01-01$/;
+
+/** Allowed parameters for the discover endpoints. */
+const DISCOVER_PARAMS = {
+  sort_by: (v) => v === 'popularity.desc',
+  include_adult: (v) => v === 'false',
+  'vote_count.gte': (v) => /^\d{1,5}$/.test(v),
+  page: (v) => /^\d{1,3}$/.test(v) && +v >= 1 && +v <= 500,
+  with_original_language: (v) => LANGUAGES.test(v),
+  with_genres: (v) => ID_LIST.test(v),
+  without_genres: (v) => ID_LIST.test(v),
+  'vote_average.gte': (v) => /^\d(?:\.\d)?$|^10(?:\.0)?$/.test(v),
+};
+
+const ROUTES = [
+  {
+    pattern: /^\/tmdb\/discover\/movie$/,
+    params: { ...DISCOVER_PARAMS, 'primary_release_date.gte': (v) => YEAR_START.test(v) },
+  },
+  {
+    pattern: /^\/tmdb\/discover\/tv$/,
+    params: { ...DISCOVER_PARAMS, 'first_air_date.gte': (v) => YEAR_START.test(v) },
+  },
+  {
+    pattern: /^\/tmdb\/(?:movie|tv)\/[1-9]\d{0,8}$/,
+    params: { append_to_response: (v) => v === 'credits,keywords' },
+  },
+];
+
+function json(status, body, extra = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'no-store',
+      ...extra,
+    },
+  });
+}
+
+/**
+ * Builds the TMDB address for a request, or returns null when the request is
+ * not one this proxy serves. Adult titles are always excluded, whatever the
+ * caller sent.
+ */
+export function upstreamUrl(requestUrl, apiKey) {
+  const url = new URL(requestUrl);
+  const route = ROUTES.find((r) => r.pattern.test(url.pathname));
+  if (!route) return null;
+
+  const out = new URL(TMDB + url.pathname.slice('/tmdb'.length));
+  const seen = new Set();
+  for (const [name, value] of url.searchParams) {
+    const check = route.params[name];
+    if (!check || seen.has(name) || !check(value)) return null;
+    seen.add(name);
+    out.searchParams.set(name, value);
+  }
+  out.searchParams.sort();
+  if (url.pathname.startsWith('/tmdb/discover/')) {
+    out.searchParams.set('include_adult', 'false');
+  }
+  // Added last, and never part of the cache key below.
+  const cacheKey = out.toString();
+  out.searchParams.set('api_key', apiKey);
+  return { url: out.toString(), cacheKey };
+}
+
+export async function handle(request, env, ctx, fetchImpl = fetch) {
+  if (request.method !== 'GET') {
+    return json(405, { error: 'method_not_allowed' }, { allow: 'GET' });
+  }
+  const apiKey = env && typeof env.TMDB_API_KEY === 'string' ? env.TMDB_API_KEY.trim() : '';
+  if (!apiKey) return json(503, { error: 'not_configured' });
+
+  let target;
+  try {
+    target = upstreamUrl(request.url, apiKey);
+  } catch {
+    target = null;
+  }
+  if (!target) return json(400, { error: 'bad_request' });
+
+  // Identical requests from different phones share one TMDB call per hour.
+  const cache = globalThis.caches && globalThis.caches.default;
+  const cacheRequest = new Request(target.cacheKey);
+  if (cache) {
+    const hit = await cache.match(cacheRequest);
+    if (hit) return hit;
+  }
+
+  let upstream;
+  try {
+    upstream = await fetchImpl(target.url, {
+      headers: { accept: 'application/json' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch {
+    // Deliberately says nothing about the failed request: its address
+    // contains the key.
+    return json(502, { error: 'upstream_unreachable' });
+  }
+
+  if (upstream.status === 404) return json(404, { error: 'not_found' });
+  if (upstream.status === 429) return json(429, { error: 'rate_limited' });
+  if (!upstream.ok) return json(502, { error: 'upstream_error' });
+
+  let body;
+  try {
+    body = JSON.stringify(await upstream.json());
+  } catch {
+    return json(502, { error: 'upstream_error' });
+  }
+  const response = new Response(body, {
+    status: 200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'x-content-type-options': 'nosniff',
+      'cache-control': `public, max-age=${CACHE_SECONDS}`,
+    },
+  });
+  if (cache && ctx && ctx.waitUntil) {
+    ctx.waitUntil(cache.put(cacheRequest, response.clone()));
+  }
+  return response;
+}
+
+export default { fetch: (request, env, ctx) => handle(request, env, ctx) };

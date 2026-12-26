@@ -1,16 +1,40 @@
 import 'package:dio/dio.dart';
 
 import '../core/region_languages.dart';
+import '../core/safe_url.dart';
 import 'media_repository.dart';
 import 'models/models.dart';
 
 /// Build-time TMDB v3 key: `flutter run --dart-define=TMDB_API_KEY=...`.
 const String kTmdbApiKey = String.fromEnvironment('TMDB_API_KEY');
 
-/// Picks TMDB when a key is present (with the mock catalogue as a safety net)
-/// and the mock catalogue otherwise.
-MediaRepository createMediaRepository({String apiKey = kTmdbApiKey}) {
+/// Build-time address of the catalogue proxy (see `proxy/`), for example
+/// `--dart-define=API_PROXY_BASE_URL=https://cineswipe-proxy.example.workers.dev`.
+/// The proxy holds the TMDB key, so a build that uses it needs no key at all.
+const String kApiProxyBaseUrl = String.fromEnvironment('API_PROXY_BASE_URL');
+
+/// Picks where the catalogue comes from, in this order:
+///
+/// 1. the proxy, when its address is set and is https: no key in the app;
+/// 2. TMDB directly, when only a key is set: for development;
+/// 3. the built-in demo catalogue.
+///
+/// The first two fall back to the demo catalogue when a request fails.
+MediaRepository createMediaRepository({
+  String apiKey = kTmdbApiKey,
+  String proxyBaseUrl = kApiProxyBaseUrl,
+}) {
   const mock = MockMediaRepository();
+
+  final proxy = parseHttpsUrl(proxyBaseUrl.trim());
+  if (proxy != null && !proxy.hasQuery && !proxy.hasFragment) {
+    final base = proxy.toString().replaceFirst(RegExp(r'/+$'), '');
+    return FallbackMediaRepository(
+      primary: TmdbMediaRepository.viaProxy('$base/tmdb'),
+      fallback: mock,
+    );
+  }
+
   if (apiKey.trim().isEmpty) return mock;
   return FallbackMediaRepository(
     primary: TmdbMediaRepository(apiKey: apiKey.trim()),
@@ -20,16 +44,29 @@ MediaRepository createMediaRepository({String apiKey = kTmdbApiKey}) {
 
 class TmdbMediaRepository implements MediaRepository {
   TmdbMediaRepository({required this.apiKey, Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: 'https://api.themoviedb.org/3',
-                connectTimeout: const Duration(seconds: 8),
-                receiveTimeout: const Duration(seconds: 12),
-              ),
-            );
+      : _dio = dio ?? _client('https://api.themoviedb.org/3');
 
+  /// Talks to the catalogue proxy at [baseUrl], which adds the TMDB key on
+  /// its side. Nothing secret is sent from the app.
+  TmdbMediaRepository.viaProxy(String baseUrl, {Dio? dio})
+      : apiKey = '',
+        _dio = dio ?? _client(baseUrl);
+
+  static Dio _client(String baseUrl) => Dio(
+        BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 8),
+          receiveTimeout: const Duration(seconds: 8),
+          // A redirect could send the request somewhere else.
+          followRedirects: false,
+        ),
+      );
+
+  /// Empty when the proxy is used.
   final String apiKey;
+
+  Map<String, dynamic> get _auth =>
+      apiKey.isEmpty ? const {} : {'api_key': apiKey};
   final Dio _dio;
 
   static const String _imageBase = 'https://image.tmdb.org/t/p';
@@ -144,7 +181,7 @@ class TmdbMediaRepository implements MediaRepository {
     final genreMap = isTv ? tvGenreIds : movieGenreIds;
 
     final query = <String, dynamic>{
-      'api_key': apiKey,
+      ..._auth,
       'sort_by': 'popularity.desc',
       'include_adult': 'false',
       'vote_count.gte': 50,
@@ -248,7 +285,7 @@ class TmdbMediaRepository implements MediaRepository {
       response = await _dio.get<Map<String, dynamic>>(
         '/${isTv ? 'tv' : 'movie'}/${parts[2]}',
         queryParameters: {
-          'api_key': apiKey,
+          ..._auth,
           'append_to_response': 'credits,keywords',
         },
       );

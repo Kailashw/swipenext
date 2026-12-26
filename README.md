@@ -74,6 +74,31 @@ when Google sign-in fails, the app shows an error and stays signed out.
 Without `key.properties` a release build is signed with the debug key so it
 still runs locally. Never distribute a build signed that way.
 
+## Catalogue proxy
+
+`proxy/` is a Cloudflare Worker that sits between the app and TMDB and holds
+the TMDB key as an encrypted secret, so a release build carries no key. It
+forwards only `discover/movie`, `discover/tv`, `movie/{id}` and `tv/{id}`,
+with the parameters the app uses, each checked. Responses are cached for an
+hour.
+
+```bash
+cd proxy
+npx wrangler login
+npx wrangler secret put TMDB_API_KEY
+npx wrangler deploy
+npm test
+```
+
+Build the app against it with `API_PROXY_BASE_URL` set to the Worker's
+address and **without** `TMDB_API_KEY`: a key passed to the build is compiled
+in even when the proxy is used. With neither set, the app uses the built-in
+demo catalogue.
+
+The proxy keeps the key secret. It does not yet check that a request comes
+from the genuine app (that is Firebase App Check), so anyone who learns its
+address can make the same four kinds of request through it.
+
 ## Sharing and the home screen widget
 
 - **Share a watchlist** (Saved tab, share icon): a link, a QR code of the same

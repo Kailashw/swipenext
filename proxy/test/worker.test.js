@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { handle, upstreamUrl } from '../src/worker.js';
+
+const KEY = 'test-key-0123456789abcdef';
+const env = { TMDB_API_KEY: KEY };
+const base = 'https://cineswipe-proxy.example.workers.dev';
+
+/** A stand-in for TMDB that records what it was asked. */
+function fakeTmdb(status = 200, body = { results: [] }) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    return new Response(JSON.stringify(body), { status });
+  };
+  return { calls, fetchImpl };
+}
+
+const get = (path, fetchImpl, e = env) =>
+  handle(new Request(base + path), e, undefined, fetchImpl);
+
+test('forwards a discover request and adds the key', async () => {
+  const tmdb = fakeTmdb(200, { results: [{ id: 1 }] });
+  const res = await get(
+    '/tmdb/discover/movie?sort_by=popularity.desc&include_adult=false' +
+      '&vote_count.gte=50&page=2&with_original_language=en%7Chi' +
+      '&with_genres=18%7C28&without_genres=99&vote_average.gte=7.5' +
+      '&primary_release_date.gte=2015-01-01',
+    tmdb.fetchImpl,
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { results: [{ id: 1 }] });
+
+  const sent = new URL(tmdb.calls[0].url);
+  assert.equal(sent.origin + sent.pathname, 'https://api.themoviedb.org/3/discover/movie');
+  assert.equal(sent.searchParams.get('api_key'), KEY);
+  assert.equal(sent.searchParams.get('page'), '2');
+  assert.equal(sent.searchParams.get('with_original_language'), 'en|hi');
+  assert.equal(sent.searchParams.get('include_adult'), 'false');
+  assert.equal(tmdb.calls[0].init.redirect, 'error');
+});
+
+test('forwards title details for movies and series', async () => {
+  for (const path of ['/tmdb/movie/27205', '/tmdb/tv/1399']) {
+    const tmdb = fakeTmdb(200, { id: 1 });
+    const res = await get(`${path}?append_to_response=credits,keywords`, tmdb.fetchImpl);
+    assert.equal(res.status, 200, path);
+    assert.ok(tmdb.calls[0].url.startsWith(`https://api.themoviedb.org/3${path.slice(5)}?`));
+  }
+});
+
+test('adult titles stay excluded even when the caller leaves the flag out', async () => {
+  const tmdb = fakeTmdb();
+  await get('/tmdb/discover/tv?page=1', tmdb.fetchImpl);
+  assert.equal(new URL(tmdb.calls[0].url).searchParams.get('include_adult'), 'false');
+});
+
+test('refuses everything outside the four endpoints and their parameters', async () => {
+  const bad = [
+    '/',
+    '/tmdb',
+    '/tmdb/account',
+    '/tmdb/authentication/token/new',
+    '/tmdb/discover/person',
+    '/tmdb/movie/27205/reviews',
+    '/tmdb/movie/abc',
+    '/tmdb/movie/0',
+    '/tmdb/movie/12345678901',
+    '/tmdb/search/movie?query=x',
+    '/tmdb/discover/movie/../../account',
+    '/tmdb/discover/movie?include_adult=true',
+    '/tmdb/discover/movie?page=0',
+    '/tmdb/discover/movie?page=501',
+    '/tmdb/discover/movie?page=1&page=2',
+    '/tmdb/discover/movie?api_key=mine',
+    '/tmdb/discover/movie?sort_by=revenue.desc',
+    '/tmdb/discover/movie?with_genres=18;drop',
+    '/tmdb/discover/movie?with_original_language=EN',
+    '/tmdb/discover/movie?first_air_date.gte=2015-01-01',
+    '/tmdb/discover/tv?primary_release_date.gte=2015-01-01',
+    '/tmdb/discover/movie?primary_release_date.gte=2015-06-01',
+    '/tmdb/discover/movie?vote_average.gte=11',
+    '/tmdb/discover/movie?with_keywords=1',
+    '/tmdb/movie/27205?append_to_response=account_states',
+    '/tmdb/movie/27205?language=en',
+    '/3/discover/movie',
+  ];
+  for (const path of bad) {
+    const tmdb = fakeTmdb();
+    const res = await get(path, tmdb.fetchImpl);
+    assert.equal(res.status, 400, path);
+    assert.equal(tmdb.calls.length, 0, path);
+  }
+});
+
+test('only GET is allowed', async () => {
+  for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
+    const tmdb = fakeTmdb();
+    const res = await handle(
+      new Request(`${base}/tmdb/movie/1`, { method }),
+      env,
+      undefined,
+      tmdb.fetchImpl,
+    );
+    assert.equal(res.status, 405, method);
+    assert.equal(tmdb.calls.length, 0, method);
+  }
+});
+
+test('the key never appears in a response', async () => {
+  const cases = [
+    () => fakeTmdb(200, { results: [] }),
+    () => fakeTmdb(401, { status_message: `Invalid API key: ${KEY}` }),
+    () => fakeTmdb(404, { status_message: 'not found' }),
+    () => fakeTmdb(429, {}),
+    () => fakeTmdb(500, { error: KEY }),
+    () => ({
+      calls: [],
+      fetchImpl: async (url) => {
+        throw new Error(`connect failed for ${url}`);
+      },
+    }),
+    () => ({ calls: [], fetchImpl: async () => new Response('<html>not json</html>') }),
+  ];
+  const expected = [200, 502, 404, 429, 502, 502, 502];
+  for (const [i, make] of cases.entries()) {
+    const res = await get('/tmdb/movie/27205', make().fetchImpl);
+    assert.equal(res.status, expected[i], `case ${i}`);
+    const text = await res.text();
+    assert.ok(!text.includes(KEY), `case ${i} body`);
+    for (const [, value] of res.headers) assert.ok(!value.includes(KEY), `case ${i} header`);
+  }
+});
+
+test('without a configured key nothing is forwarded', async () => {
+  for (const e of [{}, { TMDB_API_KEY: '  ' }, null]) {
+    const tmdb = fakeTmdb();
+    const res = await get('/tmdb/movie/1', tmdb.fetchImpl, e);
+    assert.equal(res.status, 503);
+    assert.equal(tmdb.calls.length, 0);
+  }
+});
+
+test('the cache key does not contain the key', () => {
+  const target = upstreamUrl(`${base}/tmdb/discover/movie?page=3&with_genres=18`, KEY);
+  assert.ok(target.url.includes(KEY));
+  assert.ok(!target.cacheKey.includes(KEY));
+  // Parameter order does not create separate cache entries.
+  const other = upstreamUrl(`${base}/tmdb/discover/movie?with_genres=18&page=3`, KEY);
+  assert.equal(other.cacheKey, target.cacheKey);
+});
