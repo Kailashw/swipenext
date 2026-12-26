@@ -66,6 +66,15 @@ abstract class MediaRepository {
   /// source no longer has the title, and another exception when the source
   /// cannot be reached.
   Future<MediaItem?> refreshed(MediaItem item);
+
+  /// Where [item] can be watched in [country] (a two-letter code such as
+  /// "IN"). An empty list means it was looked up and is not on any service
+  /// there; null means this source cannot say. Throws when the source cannot
+  /// be reached. Only ever called for one title the user has opened.
+  Future<List<StreamingOption>?> whereToWatch(
+    MediaItem item, {
+    required String country,
+  });
 }
 
 /// The catalogue no longer has a title it once supplied.
@@ -94,4 +103,11 @@ class MockMediaRepository implements MediaRepository {
 
   @override
   Future<MediaItem?> refreshed(MediaItem item) async => null;
+
+  @override
+  Future<List<StreamingOption>?> whereToWatch(
+    MediaItem item, {
+    required String country,
+  }) async =>
+      null;
 }

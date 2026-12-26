@@ -1,6 +1,8 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/links.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme.dart';
 import '../../../data/models/models.dart';
@@ -28,9 +30,14 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
   late MediaItem _item = widget.item;
   bool _loading = false;
 
+  /// Null while loading and when it could not be found out.
+  List<StreamingOption>? _watchOptions;
+  bool _watchLoading = true;
+
   @override
   void initState() {
     super.initState();
+    _loadWhereToWatch();
     // Discover results from TMDB carry no cast or runtime; fetch them here.
     if (_item.cast.isEmpty || _item.runtimeOrEpisodes.isEmpty) {
       _loading = true;
@@ -48,6 +55,22 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Asked once, when the sheet opens, and remembered on the phone for a week.
+  Future<void> _loadWhereToWatch() async {
+    List<StreamingOption>? options;
+    try {
+      options =
+          await ref.read(whereToWatchLoaderProvider).load(widget.item);
+    } catch (_) {
+      // Shown as "couldn't check" below.
+    }
+    if (!mounted) return;
+    setState(() {
+      _watchOptions = options;
+      _watchLoading = false;
+    });
   }
 
   @override
@@ -159,6 +182,8 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
               _loading ? 'Loading cast…' : 'Cast details are not available.',
               style: const TextStyle(color: AppColors.textMuted),
             ),
+          const _SectionTitle('Where to watch'),
+          _WhereToWatch(options: _watchOptions, loading: _watchLoading),
           if (item.keywords.isNotEmpty) ...[
             const _SectionTitle('Keywords'),
             Text(
@@ -220,6 +245,117 @@ class _ChipWrap extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _WhereToWatch extends StatelessWidget {
+  const _WhereToWatch({required this.options, required this.loading});
+
+  final List<StreamingOption>? options;
+  final bool loading;
+
+  static const _headings = {
+    'subscription': 'Stream',
+    'free': 'Free',
+    'rent': 'Rent',
+    'buy': 'Buy',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    const muted = TextStyle(color: AppColors.textMuted);
+    final options = this.options;
+
+    if (loading) return const Text('Checking…', style: muted);
+    if (options == null) {
+      return const Text("Couldn't check right now.", style: muted);
+    }
+    if (options.isEmpty) {
+      return const Text(
+        'Not on any streaming service in your country yet.',
+        style: muted,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final heading in _headings.entries)
+          if (options.any((o) => o.type == heading.key)) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(heading.value, style: muted),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final option
+                    in options.where((o) => o.type == heading.key))
+                  _ServiceChip(option: option),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+        const Text(
+          'Availability data from JustWatch. Tap a service for links.',
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+class _ServiceChip extends StatelessWidget {
+  const _ServiceChip({required this.option});
+
+  final StreamingOption option;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = option.logoUrl;
+    return Material(
+      color: AppColors.surfaceHigh,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => openExternalLink(Uri.parse(option.deepLink)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 26,
+                  height: 26,
+                  child: logo == null
+                      ? const Icon(Icons.play_circle_outline, size: 20)
+                      : CachedNetworkImage(
+                          imageUrl: logo,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) =>
+                              const Icon(Icons.play_circle_outline, size: 20),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  option.serviceName,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

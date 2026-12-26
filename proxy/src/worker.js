@@ -2,7 +2,7 @@
 //
 // The app calls this instead of TMDB, and this adds the TMDB key, which is
 // stored as a Worker secret and never leaves Cloudflare. It is not a general
-// relay: it forwards four read-only TMDB endpoints, with only the parameters
+// relay: it forwards a few read-only TMDB endpoints, with only the parameters
 // the app uses, each checked against a strict pattern.
 
 const TMDB = 'https://api.themoviedb.org/3';
@@ -37,6 +37,11 @@ const ROUTES = [
   {
     pattern: /^\/tmdb\/(?:movie|tv)\/[1-9]\d{0,8}$/,
     params: { append_to_response: (v) => v === 'credits,keywords' },
+  },
+  {
+    // Where a title can be watched, by country. Takes no parameters.
+    pattern: /^\/tmdb\/(?:movie|tv)\/[1-9]\d{0,8}\/watch\/providers$/,
+    params: {},
   },
 ];
 

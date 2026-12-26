@@ -64,6 +64,10 @@ test('refuses everything outside the four endpoints and their parameters', async
     '/tmdb/authentication/token/new',
     '/tmdb/discover/person',
     '/tmdb/movie/27205/reviews',
+    '/tmdb/movie/27205/watch',
+    '/tmdb/movie/27205/watch/providers/extra',
+    '/tmdb/movie/27205/watch/providers?watch_region=IN',
+    '/tmdb/watch/providers/movie',
     '/tmdb/movie/abc',
     '/tmdb/movie/0',
     '/tmdb/movie/12345678901',
@@ -186,4 +190,15 @@ test('a redirect from upstream is not followed', async () => {
     new Response(null, { status: 302, headers: { location: 'https://elsewhere.example/' } });
   const res = await get('/tmdb/movie/27205', fetchImpl);
   assert.equal(res.status, 502);
+});
+
+test('forwards where-to-watch lookups for movies and series', async () => {
+  for (const path of ['/tmdb/movie/27205/watch/providers', '/tmdb/tv/1399/watch/providers']) {
+    const tmdb = fakeTmdb(200, { results: {} });
+    const res = await get(path, tmdb.fetchImpl);
+    assert.equal(res.status, 200, path);
+    const sent = new URL(tmdb.calls[0].url);
+    assert.equal(sent.pathname, `/3${path.slice(5)}`);
+    assert.equal(sent.searchParams.get('api_key'), KEY);
+  }
 });

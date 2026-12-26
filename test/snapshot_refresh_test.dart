@@ -42,6 +42,13 @@ LibraryEntry _entry(String id, {required int daysOld, DateTime? swiped}) =>
 
 /// Hands back a copy with a new summary, or fails the way it is told to.
 class _FakeRepository implements MediaRepository {
+  @override
+  Future<List<StreamingOption>?> whereToWatch(
+    MediaItem item, {
+    required String country,
+  }) async =>
+      null;
+
   final List<String> requested = [];
   final Set<String> gone = {};
   final Set<String> foreign = {};

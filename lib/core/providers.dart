@@ -13,6 +13,8 @@ import '../data/remote_config_service.dart';
 import '../data/shared_list.dart';
 import '../data/tonight_widget.dart';
 import '../data/tmdb_media_repository.dart';
+import '../data/where_to_watch.dart';
+import 'region_languages.dart';
 
 /// How old a stored copy of a title may get before it is re-read from the
 /// catalogue. TMDB's limit is six months; this leaves a month of margin.
@@ -46,6 +48,16 @@ final mediaRepositoryProvider = Provider<MediaRepository>(
 );
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Looks up where a title can be watched in the device's country.
+final whereToWatchLoaderProvider = Provider<WhereToWatchLoader>(
+  (ref) => WhereToWatchLoader(
+    repository: ref.watch(mediaRepositoryProvider),
+    db: ref.watch(localDbProvider),
+    now: ref.watch(clockProvider),
+    country: deviceCountryCode(),
+  ),
+);
 
 // ── Remote config ──────────────────────────────────────────────────────────
 

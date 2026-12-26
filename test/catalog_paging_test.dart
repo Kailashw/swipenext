@@ -7,6 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Serves [pageCount] pages of [pageSize] titles, then empty pages.
 class _PagedRepository implements MediaRepository {
+  @override
+  Future<List<StreamingOption>?> whereToWatch(
+    MediaItem item, {
+    required String country,
+  }) async =>
+      null;
+
   _PagedRepository({this.pageCount = 3});
 
   final int pageCount;

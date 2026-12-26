@@ -275,6 +275,77 @@ class TmdbMediaRepository implements MediaRepository {
       await refreshed(item) ?? item;
 
   @override
+  Future<List<StreamingOption>?> whereToWatch(
+    MediaItem item, {
+    required String country,
+  }) async {
+    final parts = item.id.split('_');
+    if (parts.length != 3 || parts.first != 'tmdb') return null;
+    if (!RegExp(r'^[1-9]\d{0,8}$').hasMatch(parts[2])) return null;
+    if (!RegExp(r'^[A-Z]{2}$').hasMatch(country)) return null;
+    final kind = parts[1] == 'tv' ? 'tv' : 'movie';
+
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/$kind/${parts[2]}/watch/providers',
+      queryParameters: _auth,
+    );
+    return parseWatchProviders(
+      response.data,
+      country: country,
+      // TMDB's own page for this title, which lists the same services with
+      // links. Built here, so nothing from the response is ever opened.
+      link: 'https://www.themoviedb.org/$kind/${parts[2]}/watch?locale=$country',
+    );
+  }
+
+  /// Turns TMDB's watch-provider answer into the options for one [country].
+  /// Anything malformed is skipped. Every option opens [link].
+  static List<StreamingOption> parseWatchProviders(
+    Object? data, {
+    required String country,
+    required String link,
+  }) {
+    final results = data is Map ? data['results'] : null;
+    final region = results is Map ? results[country] : null;
+    if (region is! Map) return const [];
+
+    // TMDB's group name → the type shown in the app, in display order.
+    const groups = {
+      'flatrate': 'subscription',
+      'free': 'free',
+      'ads': 'free',
+      'rent': 'rent',
+      'buy': 'buy',
+    };
+    final logoPath = RegExp(r'^/[A-Za-z0-9_-]{1,64}\.(?:jpg|png)$');
+    final seen = <String>{};
+    final options = <StreamingOption>[];
+
+    for (final type in const ['subscription', 'free', 'rent', 'buy']) {
+      var count = 0;
+      for (final group in groups.entries.where((g) => g.value == type)) {
+        final list = region[group.key];
+        if (list is! List) continue;
+        for (final raw in list) {
+          if (count >= 8 || raw is! Map) continue;
+          final logo = raw['logo_path']?.toString() ?? '';
+          final option = StreamingOption.tryFromMap({
+            'serviceName': raw['provider_name'],
+            'type': type,
+            'deepLink': link,
+            'logoUrl': logoPath.hasMatch(logo) ? '$_imageBase/w92$logo' : null,
+          });
+          if (option == null) continue;
+          if (!seen.add('$type|${option.serviceName.toLowerCase()}')) continue;
+          options.add(option);
+          count++;
+        }
+      }
+    }
+    return options;
+  }
+
+  @override
   Future<MediaItem?> refreshed(MediaItem item) async {
     final parts = item.id.split('_');
     if (parts.length != 3 || parts.first != 'tmdb') return null;
@@ -409,4 +480,11 @@ class FallbackMediaRepository implements MediaRepository {
   /// the caller decides what to do about the failure.
   @override
   Future<MediaItem?> refreshed(MediaItem item) => primary.refreshed(item);
+
+  @override
+  Future<List<StreamingOption>?> whereToWatch(
+    MediaItem item, {
+    required String country,
+  }) =>
+      primary.whereToWatch(item, country: country);
 }

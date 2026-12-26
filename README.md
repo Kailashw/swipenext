@@ -78,8 +78,9 @@ still runs locally. Never distribute a build signed that way.
 
 `proxy/` is a Cloudflare Worker that sits between the app and TMDB and holds
 the TMDB key as an encrypted secret, so a release build carries no key. It
-forwards only `discover/movie`, `discover/tv`, `movie/{id}` and `tv/{id}`,
-with the parameters the app uses, each checked. Responses are cached for an
+forwards only `discover/movie`, `discover/tv`, `movie/{id}`, `tv/{id}` and
+`{movie|tv}/{id}/watch/providers`, with the parameters the app uses, each
+checked. Responses are cached for an
 hour.
 
 ```bash
@@ -97,7 +98,15 @@ demo catalogue.
 
 The proxy keeps the key secret. It does not yet check that a request comes
 from the genuine app (that is Firebase App Check), so anyone who learns its
-address can make the same four kinds of request through it.
+address can make the same few kinds of request through it.
+
+## Where to watch
+
+A title's info sheet lists the services it is on in the device's country
+(stream, free, rent, buy). It is looked up only when a title is opened, never
+while swiping, and each answer is kept on the phone for a week. The data is
+TMDB's watch-provider data, which comes from JustWatch and is credited in the
+sheet. Tapping a service opens TMDB's page for the title, which has the links.
 
 ## Sharing and the home screen widget
 
