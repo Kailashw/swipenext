@@ -3,6 +3,14 @@
 Swipe to discover and track movies, web series, documentaries and anime.
 Flutter + Material 3, dark theme, Android.
 
+| Sign in | Discover | Saved | Profile |
+|---|---|---|---|
+| <img src="docs/screenshots/sign-in.png" width="200" alt="Sign-in screen"> | <img src="docs/screenshots/discover.png" width="200" alt="Discover: one title per card, with swipe buttons"> | <img src="docs/screenshots/saved.png" width="200" alt="Saved: the watchlist grid"> | <img src="docs/screenshots/profile.png" width="200" alt="Profile: taste profile and settings"> |
+
+The pictures show the built-in demo catalogue, which draws its own cards. With
+a TMDB key or the catalogue proxy, cards show posters and titles get a
+"Where to watch" list.
+
 It runs fully offline out of the box: a built-in catalogue of 45 titles and a
 local demo Google account are used until you add a TMDB key and Firebase.
 
