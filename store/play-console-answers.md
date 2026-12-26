@@ -93,11 +93,14 @@ For each of these three:
 - **App activity (swipes, watchlist, preferences):** stored only on the device.
 - **Advertising ID:** not used. The app has no advertising ID permission and
   does not include Firebase Analytics.
-- **IP address:** Firebase Authentication and TMDB see it as part of any
-  network request. Play's form has no separate IP address type; it is covered
-  in the privacy policy.
-- **Requests to TMDB:** carry the chosen filters (language, genre, type) and no
-  account information.
+- **IP address:** Firebase Authentication, the catalogue relay on Cloudflare
+  and TMDB's image servers see it as part of any network request. The relay
+  counts requests per IP address for a minute, in memory, to stop floods.
+  Play's form has no separate IP address type; it is covered in the privacy
+  policy.
+- **Catalogue requests:** go through the relay on Cloudflare and carry the
+  chosen filters (language, genre, type) or a title's ID number, and no
+  account information. Posters load directly from TMDB.
 
 ## Advertising ID
 

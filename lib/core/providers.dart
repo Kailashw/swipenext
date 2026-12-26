@@ -91,13 +91,43 @@ final authControllerProvider = NotifierProvider<AuthController, AppUser?>(
 );
 
 class AuthController extends Notifier<AppUser?> {
+  /// Whose swipes, watchlist and preferences are on this phone: the id of the
+  /// account that was signed in when they were made.
+  static const dataOwnerKey = 'data_owner_id';
+
   @override
-  AppUser? build() => ref.watch(authRepositoryProvider).currentUser;
+  AppUser? build() {
+    final user = ref.watch(authRepositoryProvider).currentUser;
+    final prefs = ref.watch(sharedPreferencesProvider);
+    // Someone already signed in when this build was installed owns what is
+    // on the phone.
+    if (user != null && prefs.getString(dataOwnerKey) == null) {
+      unawaited(prefs.setString(dataOwnerKey, user.id));
+    }
+    return user;
+  }
 
   Future<AuthResult> signInWithGoogle() async {
     final result = await ref.read(authRepositoryProvider).signInWithGoogle();
-    if (result.user != null) state = result.user;
+    final user = result.user;
+    if (user != null) {
+      await _claimLocalData(user);
+      state = user;
+    }
     return result;
+  }
+
+  /// Signing out keeps the data on the phone, so the same person finds it
+  /// again when they sign back in. A different account must not inherit it:
+  /// what the previous person left is erased before the new one gets in.
+  Future<void> _claimLocalData(AppUser user) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final owner = prefs.getString(dataOwnerKey);
+    if (owner != null && owner != user.id) {
+      await ref.read(libraryProvider.notifier).clearAll();
+      await ref.read(preferencesProvider.notifier).reset();
+    }
+    await prefs.setString(dataOwnerKey, user.id);
   }
 
   Future<void> signOut() async {
@@ -114,6 +144,7 @@ class AuthController extends Notifier<AppUser?> {
 
     await ref.read(libraryProvider.notifier).clearAll();
     await ref.read(preferencesProvider.notifier).reset();
+    await ref.read(sharedPreferencesProvider).remove(dataOwnerKey);
     state = null;
     return result;
   }

@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { handle, upstreamUrl } from '../src/worker.js';
+import {
+  handle,
+  RATE_LIMIT,
+  RATE_WINDOW_MS,
+  RateLimiter,
+  upstreamUrl,
+} from '../src/worker.js';
 
 const KEY = 'test-key-0123456789abcdef';
 const env = { TMDB_API_KEY: KEY };
@@ -201,4 +207,65 @@ test('forwards where-to-watch lookups for movies and series', async () => {
     assert.equal(sent.pathname, `/3${path.slice(5)}`);
     assert.equal(sent.searchParams.get('api_key'), KEY);
   }
+});
+
+/** A stand-in for the Durable Object namespace: one counter per name. */
+function fakeLimiters() {
+  const byName = new Map();
+  return {
+    names: byName,
+    idFromName: (name) => name,
+    get: (name) => {
+      if (!byName.has(name)) byName.set(name, new RateLimiter());
+      return byName.get(name);
+    },
+  };
+}
+
+const from = (ip, path = '/tmdb/movie/603') =>
+  new Request(base + path, { headers: { 'cf-connecting-ip': ip } });
+
+test('refuses a caller over the rate limit, without calling TMDB', async () => {
+  const tmdb = fakeTmdb();
+  const limited = { ...env, LIMITER: fakeLimiters() };
+  let last;
+  for (let i = 0; i < RATE_LIMIT + 1; i++) {
+    last = await handle(from('203.0.113.7'), limited, undefined, tmdb.fetchImpl);
+  }
+  assert.equal(last.status, 429);
+  assert.equal(last.headers.get('retry-after'), '60');
+  assert.equal(tmdb.calls.length, RATE_LIMIT);
+
+  // Someone else is not affected.
+  const other = await handle(from('203.0.113.8'), limited, undefined, tmdb.fetchImpl);
+  assert.equal(other.status, 200);
+});
+
+test('lets a limited caller back in after a minute', () => {
+  const counter = new RateLimiter();
+  const t0 = 1_000_000;
+  for (let i = 0; i < RATE_LIMIT; i++) assert.equal(counter.allow(t0), true);
+  assert.equal(counter.allow(t0 + 1), false);
+  assert.equal(counter.allow(t0 + RATE_WINDOW_MS), true);
+});
+
+test('does not count a refused request against the rate limit', async () => {
+  const limiters = fakeLimiters();
+  const res = await handle(
+    from('192.0.2.9', '/tmdb/search/movie?query=x'),
+    { ...env, LIMITER: limiters },
+    undefined,
+    fakeTmdb().fetchImpl,
+  );
+  assert.equal(res.status, 400);
+  assert.equal(limiters.names.size, 0);
+});
+
+test('still serves when the rate limiter cannot be reached', async () => {
+  const broken = {
+    ...env,
+    LIMITER: { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new Error('down'); } }) },
+  };
+  const res = await handle(from('192.0.2.10'), broken, undefined, fakeTmdb().fetchImpl);
+  assert.equal(res.status, 200);
 });

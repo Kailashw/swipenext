@@ -7,3 +7,12 @@ preview_urls = false
 
 # The TMDB key is NOT set here. Add it once as an encrypted secret:
 #   npx wrangler secret put TMDB_API_KEY
+
+# Per-IP request counter (see RateLimiter in src/worker.js).
+[[durable_objects.bindings]]
+name = "LIMITER"
+class_name = "RateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]

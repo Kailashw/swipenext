@@ -33,6 +33,8 @@
 <tr><td>Preferences: languages, genres and content types you picked</td><td>Only on your phone</td><td>To filter the catalogue</td></tr>
 <tr><td>Crash reports: what went wrong in the app's code, the app version, your phone's model, Android version and free memory and storage, the time, and a random ID for this installation of the app</td><td>Google Firebase Crashlytics</td><td>To find and fix crashes, and to count how many installations a crash affects</td></tr>
 <tr><td>Poster images of titles you were shown</td><td>A temporary cache on your phone</td><td>So posters load quickly</td></tr>
+<tr><td>Where a title can be watched, for titles you opened</td><td>On your phone, for up to 7 days</td><td>So the same title is not looked up twice</td></tr>
+<tr><td>Your IP address and how many catalogue requests it sent in the current minute</td><td>In the memory of the catalogue relay on Cloudflare, for about a minute; not written to storage</td><td>To stop anyone flooding the catalogue service</td></tr>
 </table>
 
 <p>Recommendations are worked out on your phone from your own swipes. Your swipe history and preferences are not uploaded, and they are excluded from Android cloud backup and phone-to-phone transfer.</p>
@@ -52,20 +54,30 @@
 <p>When the app crashes or hits an error it cannot recover from, it sends a report to Google Firebase Crashlytics. A report contains the technical details listed in the table above. It does not contain your name, email address or account ID, and it does not contain your swipe history, watchlist or preferences. The random installation ID in a report is created by the app; it is not your advertising ID, and uninstalling the app discards it. As with any internet request, Google also sees your IP address. Google may process crash reports in any country where it has facilities. Its handling is described in <a href="https://firebase.google.com/support/privacy">Privacy and Security in Firebase</a>.</p>
 
 <h3>TMDB (catalogue and posters)</h3>
-<p>Titles, descriptions and posters come from <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a>. To load them, the app sends TMDB the filters in use (for example language, genre and content type). As with any internet request, TMDB also sees your IP address. The app does not send TMDB your name, email address, account ID or swipe history. TMDB's handling is described in the <a href="https://www.themoviedb.org/privacy-policy">TMDB privacy policy</a>.</p>
+<p>Titles, descriptions and posters come from <a href="https://www.themoviedb.org/">The Movie Database (TMDB)</a>. The app does not send TMDB your name, email address, account ID or swipe history. TMDB's handling is described in the <a href="https://www.themoviedb.org/privacy-policy">TMDB privacy policy</a>.</p>
+<ul>
+  <li><strong>Titles and descriptions</strong> are requested through a small relay that I run on Cloudflare (next section). The relay passes on the filters in use (for example language, genre and content type) or the ID number of the title you opened. TMDB sees the relay's address for these requests, not yours.</li>
+  <li><strong>Poster images</strong> are loaded by your phone directly from TMDB's image servers, so TMDB sees your IP address for those, as with any internet request.</li>
+</ul>
+
+<h3>Cloudflare (catalogue relay)</h3>
+<p>The relay runs on <a href="https://www.cloudflare.com/">Cloudflare</a> Workers. It exists so that the key the app uses for TMDB is not stored on your phone. It receives the catalogue requests described above and your IP address, and nothing else: no name, email address, account ID or swipe history. To stop anyone flooding the service, it counts how many requests each IP address sends per minute; this count is held in memory and is not written to storage. I do not keep logs of these requests. Cloudflare, as the company running the servers, processes them in data centres near you, as described in the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.</p>
+
+<h3>Where to watch</h3>
+<p>When you open a title, the app asks the relay which streaming services carry it. This information comes from JustWatch, through TMDB. The request contains only the title's ID number. The app picks the list for your country from your phone's region setting, on your phone; your country is not sent. The answer is kept on your phone for up to 7 days. Tapping a service opens that title's page on themoviedb.org in your browser.</p>
 <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 
 <h3>Payments</h3>
 <p>SwipeNext is free. It has no purchases or subscriptions and does not handle payment details.</p>
 
 <h2>Sharing</h2>
-<p>I do not sell your information and do not share it with anyone, other than the services named above, which need it to provide sign-in, crash reports and the catalogue. I may disclose information if the law requires it.</p>
+<p>I do not sell your information and do not share it with anyone, other than the services named above (Google, TMDB and Cloudflare), which need it to provide sign-in, crash reports and the catalogue. I may disclose information if the law requires it.</p>
 
 <h2>How long information is kept</h2>
 <ul>
   <li><strong>Account details</strong> are kept by Google Firebase until you delete your account.</li>
   <li><strong>Crash reports</strong> are kept by Google for 90 days and then removed. They are not linked to your account, so deleting your account does not remove them sooner.</li>
-  <li><strong>Information on your phone</strong> is kept until you delete your account in the app, clear the app's data, or uninstall the app.</li>
+  <li><strong>Information on your phone</strong> is kept until you delete your account in the app, clear the app's data, or uninstall the app. Signing out keeps it, so you find it again when you sign back in. If a different Google account signs in on the same phone, the previous account's swipe history, watchlist and preferences are erased first.</li>
   <li>After an account is deleted, Google may keep backup copies and security logs for a limited period (up to 180 days, according to Firebase's documentation) before they are removed.</li>
 </ul>
 

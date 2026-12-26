@@ -85,6 +85,65 @@ export function upstreamUrl(requestUrl, apiKey) {
   return { url: out.toString(), cacheKey };
 }
 
+/** Most requests one IP address may send in [RATE_WINDOW_MS]. */
+export const RATE_LIMIT = 300;
+export const RATE_WINDOW_MS = 60_000;
+
+/**
+ * Counts the requests of one IP address (a Durable Object, one per address).
+ *
+ * A Worker's own memory cannot do this: Cloudflare runs each request wherever
+ * it likes, and a counter kept in the Worker starts from zero almost every
+ * time. A Durable Object is a single place all those requests reach. The
+ * count lives in memory only; if the object is put to sleep the caller simply
+ * starts a new minute.
+ */
+export class RateLimiter {
+  constructor() {
+    this.start = 0;
+    this.count = 0;
+  }
+
+  async fetch() {
+    return new Response(null, { status: this.allow(Date.now()) ? 204 : 429 });
+  }
+
+  allow(now) {
+    if (now - this.start >= RATE_WINDOW_MS) {
+      this.start = now;
+      this.count = 0;
+    }
+    this.count += 1;
+    return this.count <= RATE_LIMIT;
+  }
+}
+
+/**
+ * False when this caller has sent more than [RATE_LIMIT] requests in the
+ * current minute.
+ *
+ * Counted per IP address, because the app sends nothing that identifies a
+ * user. Several phones can share one address, so the limit is far above what
+ * one person swiping needs: a few requests a minute, or 40 at once when
+ * importing a shared list. Without the binding (tests, local runs), or if the
+ * counter cannot be reached, the request is let through: the limiter must
+ * never be the reason the app has no catalogue.
+ */
+async function withinRateLimit(request, env) {
+  const limiters = env && env.LIMITER;
+  if (!limiters || typeof limiters.idFromName !== 'function') return true;
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  try {
+    const counter = limiters.get(limiters.idFromName(ip));
+    const verdict = await counter.fetch('https://limiter.internal/');
+    return verdict.status !== 429;
+  } catch (error) {
+    // The message names no address and no key.
+    console.warn('rate limiter unreachable:', error && error.message);
+    return true;
+  }
+}
+
 // Called through a wrapper: on Workers, `fetch` fails with "Illegal
 // invocation" when it is passed around as a bare function.
 const defaultFetch = (url, init) => fetch(url, init);
@@ -107,6 +166,10 @@ export async function handle(request, env, ctx, fetchImpl = defaultFetch) {
     target = null;
   }
   if (!target) return json(400, { error: 'bad_request' });
+
+  if (!(await withinRateLimit(request, env))) {
+    return json(429, { error: 'rate_limited' }, { 'retry-after': '60' });
+  }
 
   // Identical requests from different phones share one TMDB call per hour.
   const cache = globalThis.caches && globalThis.caches.default;

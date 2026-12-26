@@ -349,6 +349,7 @@ class TmdbMediaRepository implements MediaRepository {
   Future<MediaItem?> refreshed(MediaItem item) async {
     final parts = item.id.split('_');
     if (parts.length != 3 || parts.first != 'tmdb') return null;
+    if (!RegExp(r'^[1-9]\d{0,8}$').hasMatch(parts[2])) return null;
     final isTv = parts[1] == 'tv';
 
     final Response<Map<String, dynamic>> response;

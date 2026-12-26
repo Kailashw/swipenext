@@ -89,7 +89,9 @@ the TMDB key as an encrypted secret, so a release build carries no key. It
 forwards only `discover/movie`, `discover/tv`, `movie/{id}`, `tv/{id}` and
 `{movie|tv}/{id}/watch/providers`, with the parameters the app uses, each
 checked. Responses are cached for an
-hour.
+hour. One IP address gets at most 300 requests a minute, counted by a Durable
+Object (`RateLimiter`); a counter in the Worker's own memory does not work,
+because each request can run in a fresh copy.
 
 ```bash
 cd proxy
