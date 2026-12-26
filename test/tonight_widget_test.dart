@@ -1,6 +1,6 @@
-import 'package:cineswipe/core/providers.dart';
-import 'package:cineswipe/data/models/models.dart';
-import 'package:cineswipe/data/tonight_widget.dart';
+import 'package:swipenext/core/providers.dart';
+import 'package:swipenext/data/models/models.dart';
+import 'package:swipenext/data/tonight_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,13 +54,13 @@ void main() {
       expect(container.read(pendingSharedListProvider), isNull);
 
       expect(
-        pending.offer(Uri.parse('cineswipe://list?v=1&i=m027205.t11399')),
+        pending.offer(Uri.parse('swipenext://list?v=1&i=m027205.t11399')),
         isTrue,
       );
       expect(container.read(pendingSharedListProvider), hasLength(2));
 
       // A bad link arriving later does not wipe a good one that is waiting.
-      expect(pending.offer(Uri.parse('cineswipe://list?v=9')), isFalse);
+      expect(pending.offer(Uri.parse('swipenext://list?v=9')), isFalse);
       expect(container.read(pendingSharedListProvider), hasLength(2));
 
       expect(pending.take(), hasLength(2));

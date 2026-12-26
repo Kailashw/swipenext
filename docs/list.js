@@ -23,7 +23,7 @@
   summary.textContent =
     count === 1 ? 'It has 1 title.' : 'It has ' + count + ' titles.';
   // Built only from the checked text above.
-  open.setAttribute('href', 'cineswipe://list?v=1&i=' + match[1]);
+  open.setAttribute('href', 'swipenext://list?v=1&i=' + match[1]);
   openRow.hidden = false;
   help.hidden = false;
 })();

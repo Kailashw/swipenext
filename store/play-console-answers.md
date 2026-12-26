@@ -13,8 +13,9 @@ before submitting: the declarations are the developer's responsibility.
 The name was checked on Google Play (UAE storefront) and by web search on
 26 December 2026: no app, company or trademark called SwipeNext was found.
 This was not a formal trademark search. The app was first called CineSwipe,
-which another app on Google Play already uses; the package id and the web
-addresses still contain `cineswipe`, which users do not see as the name.
+which another app on Google Play already uses. The package id is
+`io.github.kailashw.swipenext`. The web addresses still contain `cineswipe`
+until the GitHub repository is renamed.
 
 Screenshots must not show real film posters or other companies' logos.
 

@@ -5,7 +5,7 @@ import { handle, upstreamUrl } from '../src/worker.js';
 
 const KEY = 'test-key-0123456789abcdef';
 const env = { TMDB_API_KEY: KEY };
-const base = 'https://cineswipe-proxy.example.workers.dev';
+const base = 'https://swipenext-proxy.example.workers.dev';
 
 /** A stand-in for TMDB that records what it was asked. */
 function fakeTmdb(status = 200, body = { results: [] }) {
@@ -158,7 +158,7 @@ test('the cache key does not contain the key', () => {
 test('plain http is refused', async () => {
   const tmdb = fakeTmdb();
   const res = await handle(
-    new Request('http://cineswipe-proxy.example.workers.dev/tmdb/movie/27205'),
+    new Request('http://swipenext-proxy.example.workers.dev/tmdb/movie/27205'),
     env,
     undefined,
     tmdb.fetchImpl,

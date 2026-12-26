@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:cineswipe/core/safe_url.dart';
-import 'package:cineswipe/data/local_db.dart';
-import 'package:cineswipe/data/models/models.dart';
+import 'package:swipenext/core/safe_url.dart';
+import 'package:swipenext/data/local_db.dart';
+import 'package:swipenext/data/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -191,8 +191,8 @@ void main() {
     late String path;
 
     setUp(() {
-      dir = Directory.systemTemp.createTempSync('cineswipe_db_test');
-      path = p.join(dir.path, 'cineswipe.db');
+      dir = Directory.systemTemp.createTempSync('swipenext_db_test');
+      path = p.join(dir.path, 'swipenext.db');
     });
     tearDown(() => dir.deleteSync(recursive: true));
 

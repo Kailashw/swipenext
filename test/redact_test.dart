@@ -1,4 +1,4 @@
-import 'package:cineswipe/core/redact.dart';
+import 'package:swipenext/core/redact.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

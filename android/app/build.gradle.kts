@@ -16,7 +16,7 @@ if (hasReleaseKeystore) {
 }
 
 android {
-    namespace = "io.github.kailashw.cineswipe"
+    namespace = "io.github.kailashw.swipenext"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -27,7 +27,7 @@ android {
 
     defaultConfig {
         
-        applicationId = "io.github.kailashw.cineswipe"
+        applicationId = "io.github.kailashw.swipenext"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

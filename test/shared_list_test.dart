@@ -1,5 +1,5 @@
-import 'package:cineswipe/data/models/models.dart';
-import 'package:cineswipe/data/shared_list.dart';
+import 'package:swipenext/data/models/models.dart';
+import 'package:swipenext/data/shared_list.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 MediaItem _item(String id, {MediaType type = MediaType.movie, int year = 2010}) =>
@@ -47,7 +47,7 @@ void main() {
 
   test('the in-app form of the link reads the same', () {
     final refs = SharedList.tryParse(
-      Uri.parse('cineswipe://list?v=1&i=m027205.t11399'),
+      Uri.parse('swipenext://list?v=1&i=m027205.t11399'),
     )!;
     expect(refs.map((r) => r.mediaId), ['tmdb_movie_27205', 'tmdb_tv_1399']);
   });
@@ -100,10 +100,10 @@ void main() {
       '$base#v=1&i=m0<script>',
       '$base#v=1&i=$tooMany',
       '$base#v=1&i=${'m01.' * 400}m01',
-      'cineswipe://other?v=1&i=m027205',
-      'cineswipe://list/extra?v=1&i=m027205',
-      'cineswipe://list?v=1&i=m027205#frag',
-      'intent://list?v=1&i=m027205#Intent;scheme=cineswipe;end',
+      'swipenext://other?v=1&i=m027205',
+      'swipenext://list/extra?v=1&i=m027205',
+      'swipenext://list?v=1&i=m027205#frag',
+      'intent://list?v=1&i=m027205#Intent;scheme=swipenext;end',
       'javascript:alert(1)',
       '',
     ]) {

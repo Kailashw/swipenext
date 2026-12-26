@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:cineswipe/core/app_version.dart';
+import 'package:swipenext/core/app_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

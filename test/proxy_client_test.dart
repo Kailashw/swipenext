@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cineswipe/data/media_repository.dart';
-import 'package:cineswipe/data/models/models.dart';
-import 'package:cineswipe/data/tmdb_media_repository.dart';
+import 'package:swipenext/data/media_repository.dart';
+import 'package:swipenext/data/models/models.dart';
+import 'package:swipenext/data/tmdb_media_repository.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,7 +31,7 @@ class _Recorder implements HttpClientAdapter {
 }
 
 void main() {
-  const proxy = 'https://cineswipe-proxy.example.workers.dev';
+  const proxy = 'https://swipenext-proxy.example.workers.dev';
 
   test('through the proxy no key leaves the app', () async {
     final recorder = _Recorder();
@@ -103,7 +103,7 @@ void main() {
 
     test('an unsafe proxy address is ignored', () {
       for (final bad in [
-        'http://cineswipe-proxy.example.workers.dev',
+        'http://swipenext-proxy.example.workers.dev',
         'ftp://x.example',
         'https://user:pw@x.example',
         'https://x.example/?next=1',

@@ -1,6 +1,6 @@
-import 'package:cineswipe/core/providers.dart';
-import 'package:cineswipe/data/media_repository.dart';
-import 'package:cineswipe/data/models/models.dart';
+import 'package:swipenext/core/providers.dart';
+import 'package:swipenext/data/media_repository.dart';
+import 'package:swipenext/data/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

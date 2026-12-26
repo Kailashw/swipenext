@@ -37,7 +37,7 @@ source in use is shown at the bottom of the Profile tab.
 ### Real Google Sign-In
 
 1. Create a Firebase project and add an Android app with the id
-   `io.github.kailashw.cineswipe`.
+   `io.github.kailashw.swipenext`.
 2. Add the SHA-1 and SHA-256 of every key that signs a build you install:
    the debug key, the upload key, and later the Play app signing key.
 3. In Firebase Authentication, enable the Google provider **before**
@@ -54,7 +54,7 @@ when Google sign-in fails, the app shows an error and stays signed out.
 1. Create an upload keystore once, outside this repo, and back it up:
 
    ```bash
-   keytool -genkey -v -keystore ~/keys/cineswipe-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   keytool -genkey -v -keystore ~/keys/swipenext-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
    ```
 
 2. Copy `android/key.properties.example` to `android/key.properties` and fill
@@ -114,7 +114,7 @@ sheet. Tapping a service opens TMDB's page for the title, which has the links.
   link, or a 1080 × 1920 picture. All three are made on the phone. The link is
   `https://kailashw.github.io/cineswipe/list.html#v=1&i=…` and carries TMDB ids
   only, at most 40. That page (`docs/list.html`) hands over to the app with
-  `cineswipe://list?…`; the app validates the link and shows an import sheet.
+  `swipenext://list?…`; the app validates the link and shows an import sheet.
   Titles from the built-in demo catalogue have no TMDB id and cannot be linked.
 - **Pick for Tonight widget** (Android): shows one of the seven newest
   watchlist titles and moves to the next each day without the app running.

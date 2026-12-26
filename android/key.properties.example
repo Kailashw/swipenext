@@ -1,5 +1,5 @@
 # Copy to android/key.properties (ignored by git) and fill in.
-storeFile=/absolute/path/to/cineswipe-upload.jks
+storeFile=/absolute/path/to/swipenext-upload.jks
 storePassword=
 keyAlias=upload
 keyPassword=

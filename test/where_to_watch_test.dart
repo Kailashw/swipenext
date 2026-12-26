@@ -1,8 +1,8 @@
-import 'package:cineswipe/data/local_db.dart';
-import 'package:cineswipe/data/media_repository.dart';
-import 'package:cineswipe/data/models/models.dart';
-import 'package:cineswipe/data/tmdb_media_repository.dart';
-import 'package:cineswipe/data/where_to_watch.dart';
+import 'package:swipenext/data/local_db.dart';
+import 'package:swipenext/data/media_repository.dart';
+import 'package:swipenext/data/models/models.dart';
+import 'package:swipenext/data/tmdb_media_repository.dart';
+import 'package:swipenext/data/where_to_watch.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

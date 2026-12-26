@@ -1,4 +1,4 @@
-package io.github.kailashw.cineswipe
+package io.github.kailashw.swipenext
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager

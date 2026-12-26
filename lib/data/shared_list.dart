@@ -57,14 +57,14 @@ class SharedTitleRef {
 ///
 /// The web form is `https://kailashw.github.io/cineswipe/list.html#v=1&i=…`.
 /// The list sits after the `#`, which browsers never send to the web server.
-/// That page hands over to the app with `cineswipe://list?v=1&i=…`.
+/// That page hands over to the app with `swipenext://list?v=1&i=…`.
 abstract final class SharedList {
   /// Most titles one link carries. Keeps the QR code easy to scan.
   static const int maxTitles = 40;
 
   static const String _host = 'kailashw.github.io';
   static const String _path = '/cineswipe/list.html';
-  static const String appScheme = 'cineswipe';
+  static const String appScheme = 'swipenext';
   static const String _appHost = 'list';
   static const String _version = '1';
 

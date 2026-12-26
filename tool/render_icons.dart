@@ -7,8 +7,8 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:cineswipe/core/brand_mark.dart';
-import 'package:cineswipe/core/theme.dart';
+import 'package:swipenext/core/brand_mark.dart';
+import 'package:swipenext/core/theme.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -23,7 +23,7 @@ class LocalDb {
     if (_db != null) return;
     final factory = _factory ?? databaseFactory;
     final path =
-        _path ?? p.join(await factory.getDatabasesPath(), 'cineswipe.db');
+        _path ?? p.join(await factory.getDatabasesPath(), 'swipenext.db');
     _db = await factory.openDatabase(
       path,
       options: OpenDatabaseOptions(

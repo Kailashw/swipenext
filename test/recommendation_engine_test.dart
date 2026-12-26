@@ -1,5 +1,5 @@
-import 'package:cineswipe/data/models/models.dart';
-import 'package:cineswipe/data/recommendation_engine.dart';
+import 'package:swipenext/data/models/models.dart';
+import 'package:swipenext/data/recommendation_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 MediaItem _item(

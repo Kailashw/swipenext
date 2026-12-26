@@ -9,7 +9,7 @@ import 'models/models.dart';
 const String kTmdbApiKey = String.fromEnvironment('TMDB_API_KEY');
 
 /// Build-time address of the catalogue proxy (see `proxy/`), for example
-/// `--dart-define=API_PROXY_BASE_URL=https://cineswipe-proxy.example.workers.dev`.
+/// `--dart-define=API_PROXY_BASE_URL=https://swipenext-proxy.example.workers.dev`.
 /// The proxy holds the TMDB key, so a build that uses it needs no key at all.
 const String kApiProxyBaseUrl = String.fromEnvironment('API_PROXY_BASE_URL');
 
