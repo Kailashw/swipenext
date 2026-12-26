@@ -40,7 +40,8 @@ class LocalDb {
               trakt_id INTEGER,
               imdb_id TEXT,
               tmdb_id INTEGER,
-              tvdb_id INTEGER
+              tvdb_id INTEGER,
+              media_fetched_at INTEGER
             )
           ''');
           await _createWhereToWatchCache(db);
@@ -52,7 +53,8 @@ class LocalDb {
     );
   }
 
-  /// Version 2 adds the external id columns and the "Where to Watch" cache.
+  /// Version 2 adds the external id columns, the time each title was last
+  /// read from the catalogue, and the "Where to Watch" cache.
   static const int schemaVersion = 2;
 
   static const String _cacheTable = 'where_to_watch_cache';
@@ -75,12 +77,19 @@ class LocalDb {
       'imdb_id': 'TEXT',
       'tmdb_id': 'INTEGER',
       'tvdb_id': 'INTEGER',
+      'media_fetched_at': 'INTEGER',
     };
     for (final MapEntry(key: name, value: type) in added.entries) {
       // Skipped if an interrupted upgrade already added the column.
       if (existing.contains(name)) continue;
       await db.execute('ALTER TABLE $_table ADD COLUMN $name $type');
     }
+
+    // Until now a title was only ever stored at the moment it was swiped.
+    await db.execute(
+      'UPDATE $_table SET media_fetched_at = timestamp '
+      'WHERE media_fetched_at IS NULL',
+    );
 
     // Rows saved from TMDB before this version carry the TMDB number only
     // inside media_id ("tmdb_movie_27205").
@@ -131,6 +140,7 @@ class LocalDb {
         'imdb_id': entry.item.imdbId,
         'tmdb_id': entry.item.tmdbId,
         'tvdb_id': entry.item.tvdbId,
+        'media_fetched_at': entry.snapshotTime.millisecondsSinceEpoch,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
@@ -214,6 +224,7 @@ class LocalDb {
 
   LibraryEntry _fromRow(Map<String, Object?> row) {
     final snoozedUntil = row['snoozed_until'] as int?;
+    final fetchedAt = row['media_fetched_at'] as int?;
     final media = jsonDecode(row['media_json'] as String);
     return LibraryEntry(
       record: SwipeRecord(
@@ -226,6 +237,9 @@ class LocalDb {
             : DateTime.fromMillisecondsSinceEpoch(snoozedUntil),
       ),
       item: MediaItem.fromJson(Map<String, dynamic>.from(media as Map)),
+      itemFetchedAt: fetchedAt == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(fetchedAt),
     );
   }
 }

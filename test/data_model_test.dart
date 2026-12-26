@@ -253,6 +253,9 @@ void main() {
         {for (final r in rows) r['media_id']: r['tmdb_id']},
         {'mock_inception': null, 'tmdb_movie_27205': 27205, 'tmdb_tv_1399': 1399},
       );
+      // Old rows count as fetched when they were swiped.
+      expect(rows.map((r) => r['media_fetched_at']), everyElement(1));
+      expect(all.first.snapshotTime, DateTime.fromMillisecondsSinceEpoch(1));
       await db.upsert(
         entry(_item(traktId: 16662, imdbId: 'tt1375666', tmdbId: 27205)),
       );

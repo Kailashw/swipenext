@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,11 +35,26 @@ Future<void> main() async {
   );
 }
 
-class CineSwipeApp extends ConsumerWidget {
+class CineSwipeApp extends ConsumerStatefulWidget {
   const CineSwipeApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CineSwipeApp> createState() => _CineSwipeAppState();
+}
+
+class _CineSwipeAppState extends ConsumerState<CineSwipeApp> {
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame, so start-up never waits on the network.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(libraryProvider.notifier).refreshStale());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'CineSwipe',
       debugShowCheckedModeBanner: false,

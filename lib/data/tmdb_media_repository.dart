@@ -234,18 +234,28 @@ class TmdbMediaRepository implements MediaRepository {
   }
 
   @override
-  Future<MediaItem> details(MediaItem item) async {
+  Future<MediaItem> details(MediaItem item) async =>
+      await refreshed(item) ?? item;
+
+  @override
+  Future<MediaItem?> refreshed(MediaItem item) async {
     final parts = item.id.split('_');
-    if (parts.length != 3 || parts.first != 'tmdb') return item;
+    if (parts.length != 3 || parts.first != 'tmdb') return null;
     final isTv = parts[1] == 'tv';
 
-    final response = await _dio.get<Map<String, dynamic>>(
-      '/${isTv ? 'tv' : 'movie'}/${parts[2]}',
-      queryParameters: {
-        'api_key': apiKey,
-        'append_to_response': 'credits,keywords',
-      },
-    );
+    final Response<Map<String, dynamic>> response;
+    try {
+      response = await _dio.get<Map<String, dynamic>>(
+        '/${isTv ? 'tv' : 'movie'}/${parts[2]}',
+        queryParameters: {
+          'api_key': apiKey,
+          'append_to_response': 'credits,keywords',
+        },
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) throw const MediaGoneException();
+      rethrow;
+    }
     final data = response.data;
     if (data == null) return item;
 
@@ -264,14 +274,42 @@ class TmdbMediaRepository implements MediaRepository {
         .map((name) => name == 'Science Fiction' ? 'Sci-Fi' : name)
         .toList();
 
-    return item.copyWith(
+    String? text(String key) {
+      final value = data[key]?.toString().trim() ?? '';
+      return value.isEmpty ? null : value;
+    }
+
+    final date = text(isTv ? 'first_air_date' : 'release_date') ?? '';
+    final year = date.length >= 4 ? int.tryParse(date.substring(0, 4)) : null;
+    final vote = (data['vote_average'] as num?)?.toDouble();
+    final language = text('original_language');
+    final poster = posterUrl(data['poster_path']?.toString());
+
+    // Everything shown for the title is taken from this response; a field the
+    // response leaves out keeps its stored value.
+    return MediaItem(
+      id: item.id,
+      title: text(isTv ? 'name' : 'title') ?? item.title,
+      year: year ?? item.year,
+      language: language == null ? item.language : languageNameFor(language),
+      type: item.type,
+      genres: detailGenres.isEmpty ? item.genres : detailGenres,
+      rating: vote == null
+          ? item.rating
+          : double.parse(vote.toStringAsFixed(1)),
       runtimeOrEpisodes: isTv ? _episodesLabel(data) : _runtimeLabel(data),
-      genres: detailGenres.isEmpty ? null : detailGenres,
+      overview: text('overview') ?? item.overview,
+      posterUrl: poster.isEmpty ? item.posterUrl : poster,
       cast: names(credits is Map ? credits['cast'] : null),
       keywords: names(
         keywords is Map ? (keywords['keywords'] ?? keywords['results']) : null,
         limit: 10,
       ),
+      traktId: item.traktId,
+      imdbId: MediaItem.cleanImdbId(data['imdb_id']) ?? item.imdbId,
+      tmdbId: (data['id'] as num?)?.toInt() ?? item.tmdbId,
+      tvdbId: item.tvdbId,
+      ratingSourceLabel: 'TMDB',
     );
   }
 
@@ -329,4 +367,9 @@ class FallbackMediaRepository implements MediaRepository {
       return fallback.details(item);
     }
   }
+
+  /// No fallback here: a title that cannot be refreshed stays as it is, and
+  /// the caller decides what to do about the failure.
+  @override
+  Future<MediaItem?> refreshed(MediaItem item) => primary.refreshed(item);
 }

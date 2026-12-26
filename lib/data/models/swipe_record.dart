@@ -44,10 +44,21 @@ class SwipeRecord {
 /// A swipe record together with a snapshot of the title it refers to, so the
 /// watchlist and history work even when the catalogue source changes.
 class LibraryEntry {
-  const LibraryEntry({required this.record, required this.item});
+  const LibraryEntry({
+    required this.record,
+    required this.item,
+    this.itemFetchedAt,
+  });
 
   final SwipeRecord record;
   final MediaItem item;
+
+  /// When [item] was last read from the catalogue. Null on entries created
+  /// before this was tracked; [snapshotTime] covers that case.
+  final DateTime? itemFetchedAt;
+
+  /// When the stored copy of the title dates from.
+  DateTime get snapshotTime => itemFetchedAt ?? record.timestamp;
 
   Map<String, dynamic> toJson() => {
         ...record.toJson(),

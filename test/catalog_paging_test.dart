@@ -42,6 +42,9 @@ class _PagedRepository implements MediaRepository {
 
   @override
   Future<MediaItem> details(MediaItem item) async => item;
+
+  @override
+  Future<MediaItem?> refreshed(MediaItem item) async => null;
 }
 
 void main() {

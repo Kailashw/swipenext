@@ -10,6 +10,13 @@ import '../data/recommendation_engine.dart';
 import '../data/remote_config_service.dart';
 import '../data/tmdb_media_repository.dart';
 
+/// How old a stored copy of a title may get before it is re-read from the
+/// catalogue. TMDB's limit is six months; this leaves a month of margin.
+const Duration kSnapshotMaxAge = Duration(days: 150);
+
+/// Most catalogue requests one refresh pass may make.
+const int kSnapshotRefreshBatch = 20;
+
 /// How long "Skip for now" hides a title.
 const Duration kSnoozeDuration = Duration(days: 21);
 
@@ -148,6 +155,10 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
     final previous = entryFor(item.id);
     final entry = LibraryEntry(
       item: item,
+      // Re-filing a title from the Saved tab reuses the stored copy, which is
+      // no newer than it was; a card from the deck is fresh.
+      itemFetchedAt:
+          identical(previous?.item, item) ? previous?.snapshotTime : now,
       record: SwipeRecord(
         mediaId: item.id,
         action: action,
@@ -165,7 +176,11 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
     final entry = entryFor(mediaId);
     if (entry == null) return;
     await _put(
-      LibraryEntry(item: entry.item, record: entry.record.withRating(rating)),
+      LibraryEntry(
+        item: entry.item,
+        record: entry.record.withRating(rating),
+        itemFetchedAt: entry.itemFetchedAt,
+      ),
     );
   }
 
@@ -203,13 +218,81 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
     await _db.clearAll();
   }
 
-  Future<void> _put(LibraryEntry entry) async {
+  /// Re-reads stored titles whose copy is older than [kSnapshotMaxAge] from
+  /// the catalogue, oldest first, and returns how many were updated.
+  ///
+  /// TMDB's terms do not allow keeping its data for more than six months, so
+  /// the copies behind the watchlist and history are renewed before then. At
+  /// most [kSnapshotRefreshBatch] requests are made per call; the rest wait
+  /// for the next launch. If the catalogue cannot be reached this stops and
+  /// tries again next time.
+  Future<int> refreshStale() async {
+    final now = ref.read(clockProvider)();
+    final repository = ref.read(mediaRepositoryProvider);
+    final stale = [
+      for (final entry in state)
+        if (now.difference(entry.snapshotTime) > kSnapshotMaxAge) entry,
+    ]..sort((a, b) => a.snapshotTime.compareTo(b.snapshotTime));
+
+    var requests = 0;
+    var updated = 0;
+    for (final candidate in stale) {
+      if (requests >= kSnapshotRefreshBatch) break;
+
+      MediaItem? fresh;
+      try {
+        fresh = await repository.refreshed(candidate.item);
+        // Null: the title is not from this catalogue, and no request was made.
+        if (fresh == null) continue;
+      } on MediaGoneException {
+        // The catalogue dropped the title. Keep what identifies the entry to
+        // the user and let go of the rest.
+        fresh = MediaItem(
+          id: candidate.item.id,
+          title: candidate.item.title,
+          year: candidate.item.year,
+          language: candidate.item.language,
+          type: candidate.item.type,
+          genres: const [],
+          rating: 0,
+          runtimeOrEpisodes: '',
+          overview: '',
+          posterUrl: '',
+          traktId: candidate.item.traktId,
+          imdbId: candidate.item.imdbId,
+          tmdbId: candidate.item.tmdbId,
+          tvdbId: candidate.item.tvdbId,
+        );
+      } on Exception {
+        break;
+      }
+      requests++;
+      if (!ref.mounted) return updated;
+
+      // The user may have re-filed or removed the title while it loaded.
+      final current = entryFor(candidate.record.mediaId);
+      if (current == null) continue;
+      await _put(
+        LibraryEntry(item: fresh, record: current.record, itemFetchedAt: now),
+        keepPosition: true,
+      );
+      updated++;
+    }
+    return updated;
+  }
+
+  /// Stores [entry]. It moves to the front of the list, as the newest
+  /// activity, unless [keepPosition] is set.
+  Future<void> _put(LibraryEntry entry, {bool keepPosition = false}) async {
+    final id = entry.record.mediaId;
     // State first, so the UI never waits on disk.
-    state = [
-      entry,
-      for (final existing in state)
-        if (existing.record.mediaId != entry.record.mediaId) existing,
-    ];
+    state = keepPosition
+        ? [for (final e in state) e.record.mediaId == id ? entry : e]
+        : [
+            entry,
+            for (final e in state)
+              if (e.record.mediaId != id) e,
+          ];
     await _db.upsert(entry);
   }
 }

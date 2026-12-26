@@ -60,6 +60,17 @@ abstract class MediaRepository {
 
   /// The same title enriched with cast, keywords and runtime when available.
   Future<MediaItem> details(MediaItem item);
+
+  /// A fresh copy of [item] read from this source now, or null when the title
+  /// did not come from this source. Throws [MediaGoneException] when the
+  /// source no longer has the title, and another exception when the source
+  /// cannot be reached.
+  Future<MediaItem?> refreshed(MediaItem item);
+}
+
+/// The catalogue no longer has a title it once supplied.
+class MediaGoneException implements Exception {
+  const MediaGoneException();
 }
 
 /// Fully offline catalogue backed by [MockMediaData].
@@ -80,4 +91,7 @@ class MockMediaRepository implements MediaRepository {
 
   @override
   Future<MediaItem> details(MediaItem item) async => item;
+
+  @override
+  Future<MediaItem?> refreshed(MediaItem item) async => null;
 }
