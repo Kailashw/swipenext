@@ -150,3 +150,33 @@ test('the cache key does not contain the key', () => {
   const other = upstreamUrl(`${base}/tmdb/discover/movie?with_genres=18&page=3`, KEY);
   assert.equal(other.cacheKey, target.cacheKey);
 });
+
+test('plain http is refused', async () => {
+  const tmdb = fakeTmdb();
+  const res = await handle(
+    new Request('http://cineswipe-proxy.example.workers.dev/tmdb/movie/27205'),
+    env,
+    undefined,
+    tmdb.fetchImpl,
+  );
+  assert.equal(res.status, 400);
+  assert.equal(tmdb.calls.length, 0);
+});
+
+test('the built-in fetch is used when none is passed in', async () => {
+  const real = globalThis.fetch;
+  const calls = [];
+  // Fails the way the Workers runtime does when fetch loses its receiver.
+  globalThis.fetch = function (url) {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    calls.push(String(url));
+    return Promise.resolve(new Response('{"id":1}'));
+  };
+  try {
+    const res = await handle(new Request(`${base}/tmdb/movie/27205`), env, undefined);
+    assert.equal(res.status, 200);
+    assert.equal(calls.length, 1);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

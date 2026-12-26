@@ -80,7 +80,15 @@ export function upstreamUrl(requestUrl, apiKey) {
   return { url: out.toString(), cacheKey };
 }
 
-export async function handle(request, env, ctx, fetchImpl = fetch) {
+// Called through a wrapper: on Workers, `fetch` fails with "Illegal
+// invocation" when it is passed around as a bare function.
+const defaultFetch = (url, init) => fetch(url, init);
+
+export async function handle(request, env, ctx, fetchImpl = defaultFetch) {
+  // workers.dev also answers plain http. Nothing here is served that way.
+  if (new URL(request.url).protocol !== 'https:') {
+    return json(400, { error: 'https_required' });
+  }
   if (request.method !== 'GET') {
     return json(405, { error: 'method_not_allowed' }, { allow: 'GET' });
   }
