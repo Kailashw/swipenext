@@ -3,6 +3,7 @@ import 'package:cineswipe/data/auth_repository.dart';
 import 'package:cineswipe/data/local_db.dart';
 import 'package:cineswipe/data/media_repository.dart';
 import 'package:cineswipe/data/models/models.dart';
+import 'package:cineswipe/features/discover/widgets/media_details_sheet.dart';
 import 'package:cineswipe/features/discover/widgets/swipe_deck.dart';
 import 'package:cineswipe/features/profile/profile_screen.dart';
 import 'package:cineswipe/main.dart';
@@ -158,8 +159,15 @@ void main() {
     // ── Info button opens the details sheet ──
     await tester.tap(find.byTooltip('More info'));
     await tester.pumpAndSettle();
-    expect(find.text('Synopsis'), findsOneWidget);
-    expect(find.text('Cast'), findsOneWidget);
+    expect(find.text('Where to watch'), findsOneWidget);
+    final sheet = find.descendant(
+      of: find.byType(MediaDetailsSheet),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(find.text('Synopsis'), 120,
+        scrollable: sheet.first);
+    await tester.scrollUntilVisible(find.text('Cast'), 120,
+        scrollable: sheet.first);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 

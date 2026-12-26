@@ -167,6 +167,8 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
             const SizedBox(height: 18),
             _ChipWrap(labels: item.genres, highlighted: true),
           ],
+          const _SectionTitle('Where to watch'),
+          _WhereToWatch(options: _watchOptions, loading: _watchLoading),
           const _SectionTitle('Synopsis'),
           Text(
             item.overview.isEmpty
@@ -182,8 +184,6 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
               _loading ? 'Loading cast…' : 'Cast details are not available.',
               style: const TextStyle(color: AppColors.textMuted),
             ),
-          const _SectionTitle('Where to watch'),
-          _WhereToWatch(options: _watchOptions, loading: _watchLoading),
           if (item.keywords.isNotEmpty) ...[
             const _SectionTitle('Keywords'),
             Text(
