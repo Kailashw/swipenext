@@ -1,0 +1,123 @@
+# Play Console answers for CineSwipe
+
+Draft answers for the App content section of Play Console, based on what the
+1.0.0 code does. Question wording in the console may differ slightly. Review
+before submitting: the declarations are the developer's responsibility.
+
+## Privacy policy
+
+`https://kailashw.github.io/cineswipe/privacy.html`
+
+## App access
+
+All functionality is behind sign-in, so choose "All or some functionality is
+restricted" and add instructions:
+
+> Sign-in uses Google Sign-In only. There is no separate username or password.
+> Sign in with any Google account to reach every screen.
+
+## Ads
+
+No, the app does not contain ads.
+
+## Data safety
+
+### Data collection and security
+
+| Question | Answer |
+|---|---|
+| Does your app collect or share any of the required user data types? | Yes |
+| Is all of the user data collected by your app encrypted in transit? | Yes |
+| Which methods of account creation does your app support? | OAuth |
+| Delete account URL | `https://kailashw.github.io/cineswipe/delete-account.html` |
+| Do you provide a way for users to request that some or all of their data is deleted, without deleting their account? | No |
+
+### Data types
+
+"Collected" means sent off the device. Swipe history, watchlist and
+preferences never leave the phone, so they are not declared.
+
+Tick only these, all under **Personal info**:
+
+| Data type | Why it is declared |
+|---|---|
+| Name | Display name from the Google account, stored by Firebase Authentication |
+| Email address | From the Google account, stored by Firebase Authentication |
+| User IDs | The account ID Firebase Authentication creates |
+
+For each of the three, answer the follow-up questions the same way:
+
+| Question | Answer |
+|---|---|
+| Collected, shared, or both? | Collected only. Firebase is a service provider acting for the developer, which Play does not count as sharing. |
+| Is this data processed ephemerally? | No |
+| Is this data required, or can users choose? | Required (the app cannot be used without signing in) |
+| Why is this data collected? | Account management. Also tick App functionality for Name and Email address, which are shown on the Profile screen. |
+
+### Not declared, and why
+
+- **Location, contacts, photos, files, messages, audio, calendar, health,
+  financial info:** not accessed.
+- **App activity (swipes, watchlist, preferences):** stored only on the device.
+- **Device or other IDs:** none. The app has no advertising ID permission and
+  does not include Firebase Installations, Analytics or Crashlytics.
+- **IP address:** Firebase Authentication and TMDB see it as part of any
+  network request. Play's form has no separate IP address type; it is covered
+  in the privacy policy.
+- **Requests to TMDB:** carry the chosen filters (language, genre, type) and no
+  account information.
+
+Revisit this section when crash reporting is added: Crashlytics adds
+"Crash logs", "Diagnostics" and "Device or other IDs".
+
+## Advertising ID
+
+No, the app does not use an advertising ID. (The release APK has no
+`AD_ID` permission.)
+
+## Target audience and content
+
+- Target age groups: 13-15, 16-17 and 18 and over. Do not select under 13.
+- Could the store listing unintentionally appeal to children? No.
+
+## Content rating questionnaire
+
+- Email address: the developer contact address.
+- Category: **All other app types** (not a game, not a social or
+  communication app).
+
+The app shows a catalogue of films and series: poster art and plot summaries
+for titles of every rating except adult titles, which are filtered out. It has
+no user-generated content and no communication between users.
+
+| Topic | Answer | Note |
+|---|---|---|
+| Violence | Yes, mild / references only | Posters and summaries of action, crime and horror titles |
+| Fear or horror imagery | Yes, mild | Horror title posters |
+| Sexuality or nudity | No | Adult titles are excluded (`include_adult=false`); poster art for mainstream titles only |
+| Profanity or crude humour | No | Summaries may rarely contain mild language |
+| Controlled substances (drugs, alcohol, tobacco) | References only, if asked | Plot summaries can mention them |
+| Gambling, simulated or real | No | |
+| Users can interact or exchange content | No | |
+| Shares the user's location with other users | No | |
+| Allows purchases of digital goods | No | |
+| Unrestricted web browser or search engine | No | |
+
+Answering "No" to every content question would give the lowest rating but
+would not be accurate for a film catalogue. The answers above are the cautious
+reading; expect a rating around Teen / PEGI 12.
+
+## Other declarations
+
+| Declaration | Answer |
+|---|---|
+| News app | No |
+| Health apps | No health features |
+| Financial features | None |
+| Government app | No |
+| COVID-19 contact tracing or status | No |
+
+## Store listing
+
+- App category: Entertainment.
+- Contact email: the same address as in the privacy policy.
