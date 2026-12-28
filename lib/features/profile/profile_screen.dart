@@ -101,12 +101,14 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.school_outlined),
-                title: const Text('Tutorial'),
-                subtitle: const Text(
-                  'How swiping, saving and Pick for Tonight work',
-                ),
+                title: const Text('Show the guide again'),
+                subtitle: const Text('What each swipe does and where the tabs lead'),
                 trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push(AppRoutes.tutorial),
+                onTap: () async {
+                  // The guide is laid over Discover, so go there to see it.
+                  await ref.read(deckGuidesSeenProvider.notifier).showAgain();
+                  ref.read(openDiscoverRequestProvider.notifier).ask();
+                },
               ),
             ],
           ),

@@ -207,45 +207,28 @@ class AuthController extends Notifier<AppUser?> {
     await ref.read(libraryProvider.notifier).clearAll();
     await ref.read(preferencesProvider.notifier).reset();
     await ref.read(sharedPreferencesProvider).remove(dataOwnerKey);
-    await ref.read(tutorialPendingProvider.notifier).done();
+    // Left behind by versions that had a separate tutorial screen.
+    await ref.read(sharedPreferencesProvider).remove('tutorial_pending');
     await ref.read(deckGuidesSeenProvider.notifier).reset();
     state = null;
     return result;
   }
 }
 
-// ── Tutorial ───────────────────────────────────────────────────────────────
-
-/// True while a tour that was started automatically is unfinished. Nothing
-/// sets it any more: new users get the guide over Discover instead, and the
-/// tour is opened from Profile. It is still read so that a tour left
-/// unfinished by an older version is shown once.
-final tutorialPendingProvider =
-    NotifierProvider<TutorialPendingController, bool>(
-  TutorialPendingController.new,
-);
-
-class TutorialPendingController extends Notifier<bool> {
-  static const prefsKey = 'tutorial_pending';
-
-  @override
-  bool build() =>
-      ref.watch(sharedPreferencesProvider).getBool(prefsKey) ?? false;
-
-  /// Call when onboarding finishes.
-  Future<void> request() {
-    state = true;
-    return ref.read(sharedPreferencesProvider).setBool(prefsKey, true);
-  }
-
-  /// Call when the tutorial is finished or skipped.
-  Future<void> done() {
-    state = false;
-    return ref.read(sharedPreferencesProvider).remove(prefsKey);
-  }
-}
-
 // ── First-use guide ────────────────────────────────────────────────────────
+
+/// Set to ask the three-tab shell to open Discover; the shell clears it.
+final openDiscoverRequestProvider =
+    NotifierProvider<OpenDiscoverRequest, bool>(OpenDiscoverRequest.new);
+
+class OpenDiscoverRequest extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void ask() => state = true;
+
+  void handled() => state = false;
+}
 
 /// The decks whose first-use guide has been closed.
 ///
@@ -267,7 +250,9 @@ class DeckGuidesSeenController extends Notifier<Set<DeckKind>> {
     );
     return {
       for (final deck in DeckKind.values)
-        if ((prefs.getBool(prefsKey(deck)) ?? false) ||
+        // What was stored wins, so "show the guide again" also works for
+        // someone who did the old questionnaire.
+        if (prefs.getBool(prefsKey(deck)) ??
             (deck == DeckKind.films && knewFilms))
           deck,
     };
@@ -278,7 +263,16 @@ class DeckGuidesSeenController extends Notifier<Set<DeckKind>> {
     return ref.read(sharedPreferencesProvider).setBool(prefsKey(deck), true);
   }
 
-  /// Shows every guide again, for a new owner of the phone's data.
+  /// Shows every guide again because the user asked for it in Profile.
+  Future<void> showAgain() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    for (final deck in DeckKind.values) {
+      await prefs.setBool(prefsKey(deck), false);
+    }
+    state = const {};
+  }
+
+  /// Forgets everything, for a new owner of the phone's data.
   Future<void> reset() async {
     final prefs = ref.read(sharedPreferencesProvider);
     for (final deck in DeckKind.values) {

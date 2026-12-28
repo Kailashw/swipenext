@@ -43,6 +43,11 @@ class _MainShellState extends ConsumerState<MainShell> {
     ref.listen(pendingSharedListProvider, (_, next) {
       if (next != null) _offerSharedList();
     });
+    ref.listen(openDiscoverRequestProvider, (_, asked) {
+      if (!asked) return;
+      ref.read(openDiscoverRequestProvider.notifier).handled();
+      setState(() => _index = MainShell.discoverTab);
+    });
     return Scaffold(
       body: IndexedStack(
         index: _index,

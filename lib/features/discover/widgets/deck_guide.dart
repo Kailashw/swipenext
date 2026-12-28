@@ -60,9 +60,9 @@ class DeckGuide extends ConsumerWidget {
                     _Tip(
                       icon: Icons.tune_rounded,
                       text: books
-                          ? 'Nothing is filtered yet. Use the chips at the '
+                          ? 'You see everything until you filter. Use the chips at the '
                                 'top to pick genres or languages.'
-                          : 'Nothing is filtered yet. Use the chips at the '
+                          : 'You see everything until you filter. Use the chips at the '
                                 'top to pick languages, types or genres.',
                     ),
                     if (canSwitch)
