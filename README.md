@@ -174,7 +174,7 @@ The buttons under the stack do the same, plus Undo.
 - `+1` per genre, language or type shared with an unrated watched title
 - `-2` when the primary genre matches a "not interested" title
 - `0` for snoozed titles
-- a small boost for your onboarding picks, then public rating as a tie-break
+- a small boost for the genres, languages and types picked in Profile, then public rating as a tie-break
 
 ## Layout
 
@@ -183,10 +183,10 @@ lib/
   main.dart
   core/      theme, router, providers, toast, region languages, genres, mock catalogue
   data/      models, local_db (sqflite), repositories (TMDB, mock), auth, scorer
-  features/  auth, onboarding, shell, discover, saved, profile
+  features/  auth, onboarding (preference editor), shell, discover, saved, profile
 test/
   recommendation_engine_test.dart   scoring rules
-  app_flow_test.dart                sign-in → onboarding → gestures → saved → profile
+  app_flow_test.dart                sign-in → first-use guide → gestures → saved → profile
 ```
 
 ## Notes

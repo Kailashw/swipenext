@@ -10,6 +10,7 @@ import 'package:swipenext/data/books/books_repository.dart';
 import 'package:swipenext/data/local_db.dart';
 import 'package:swipenext/data/media_repository.dart';
 import 'package:swipenext/data/models/models.dart';
+import 'package:swipenext/features/discover/widgets/deck_guide.dart';
 import 'package:swipenext/features/shell/deck_toggle.dart';
 
 /// The Books deck behind its switch: off means the app is as it was, on
@@ -160,5 +161,94 @@ void main() {
     await tester.tap(find.text('Books'));
     await tester.pump();
     expect(container.read(currentDeckProvider), DeckKind.books);
+  });
+
+  test('each deck has its own guide, shown until it is closed', () async {
+    final container = ProviderContainer(
+      overrides: await overrides(books: true),
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(deckGuidesSeenProvider), isEmpty);
+    await container
+        .read(deckGuidesSeenProvider.notifier)
+        .markSeen(DeckKind.films);
+    expect(container.read(deckGuidesSeenProvider), {DeckKind.films});
+
+    final prefs = container.read(sharedPreferencesProvider);
+    expect(
+      prefs.getBool(DeckGuidesSeenController.prefsKey(DeckKind.films)),
+      isTrue,
+    );
+    expect(
+      prefs.getBool(DeckGuidesSeenController.prefsKey(DeckKind.books)),
+      isNull,
+    );
+
+    await container.read(deckGuidesSeenProvider.notifier).reset();
+    expect(container.read(deckGuidesSeenProvider), isEmpty);
+  });
+
+  test('someone who did the old questionnaire is not shown the film guide, '
+      'only the book one', () async {
+    final container = ProviderContainer(
+      overrides: await overrides(
+        books: true,
+        stored: {'pref_onboarding_complete': true},
+      ),
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(deckGuidesSeenProvider), {DeckKind.films});
+  });
+
+  testWidgets('the guide uses book words for books and fits a small phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    Future<ProviderContainer> pump(DeckKind deck, {required bool books}) async {
+      final list = await tester.runAsync(() => overrides(books: books));
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: list!,
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.6)),
+              child: child!,
+            ),
+            home: Scaffold(body: DeckGuide(deck: deck)),
+          ),
+        ),
+      );
+      return ProviderScope.containerOf(tester.element(find.byType(DeckGuide)));
+    }
+
+    await pump(DeckKind.films, books: false);
+    expect(tester.takeException(), isNull);
+    expect(find.text('How Films works'), findsOneWidget);
+    expect(find.text('Watched'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Your watchlist'), findsOneWidget);
+    // Books is off, so nothing mentions it.
+    expect(find.textContaining('Books'), findsNothing);
+
+    final container = await pump(DeckKind.books, books: true);
+    expect(tester.takeException(), isNull);
+    expect(find.text('How Books works'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
+    expect(find.text('Want to read'), findsOneWidget);
+    expect(find.text('Not interested'), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
+    expect(find.text('Your reading list'), findsOneWidget);
+    expect(find.text('Watched'), findsNothing);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pump();
+    expect(container.read(deckGuidesSeenProvider), {DeckKind.books});
   });
 }

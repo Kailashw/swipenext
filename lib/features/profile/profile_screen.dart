@@ -188,7 +188,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   static String _summarise(List<String> values) {
-    if (values.isEmpty) return 'None selected';
+    if (values.isEmpty) return 'Any';
     if (values.length <= 3) return values.join(', ');
     return '${values.take(3).join(', ')} +${values.length - 3}';
   }

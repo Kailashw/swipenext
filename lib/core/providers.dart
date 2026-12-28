@@ -208,6 +208,7 @@ class AuthController extends Notifier<AppUser?> {
     await ref.read(preferencesProvider.notifier).reset();
     await ref.read(sharedPreferencesProvider).remove(dataOwnerKey);
     await ref.read(tutorialPendingProvider.notifier).done();
+    await ref.read(deckGuidesSeenProvider.notifier).reset();
     state = null;
     return result;
   }
@@ -215,9 +216,10 @@ class AuthController extends Notifier<AppUser?> {
 
 // ── Tutorial ───────────────────────────────────────────────────────────────
 
-/// True from the end of onboarding until the new user has seen the tutorial
-/// (or skipped it). People who onboarded before the tutorial existed never
-/// have it set, so it is not sprung on them; they find it in Profile.
+/// True while a tour that was started automatically is unfinished. Nothing
+/// sets it any more: new users get the guide over Discover instead, and the
+/// tour is opened from Profile. It is still read so that a tour left
+/// unfinished by an older version is shown once.
 final tutorialPendingProvider =
     NotifierProvider<TutorialPendingController, bool>(
   TutorialPendingController.new,
@@ -240,6 +242,49 @@ class TutorialPendingController extends Notifier<bool> {
   Future<void> done() {
     state = false;
     return ref.read(sharedPreferencesProvider).remove(prefsKey);
+  }
+}
+
+// ── First-use guide ────────────────────────────────────────────────────────
+
+/// The decks whose first-use guide has been closed.
+///
+/// Someone who went through the old questionnaire already knows the film
+/// deck, so Films counts as seen for them. Books is new to everyone.
+final deckGuidesSeenProvider =
+    NotifierProvider<DeckGuidesSeenController, Set<DeckKind>>(
+      DeckGuidesSeenController.new,
+    );
+
+class DeckGuidesSeenController extends Notifier<Set<DeckKind>> {
+  static String prefsKey(DeckKind deck) => 'deck_guide_seen_${deck.name}';
+
+  @override
+  Set<DeckKind> build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final knewFilms = ref.watch(
+      preferencesProvider.select((p) => p.onboardingComplete),
+    );
+    return {
+      for (final deck in DeckKind.values)
+        if ((prefs.getBool(prefsKey(deck)) ?? false) ||
+            (deck == DeckKind.films && knewFilms))
+          deck,
+    };
+  }
+
+  Future<void> markSeen(DeckKind deck) {
+    state = {...state, deck};
+    return ref.read(sharedPreferencesProvider).setBool(prefsKey(deck), true);
+  }
+
+  /// Shows every guide again, for a new owner of the phone's data.
+  Future<void> reset() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    for (final deck in DeckKind.values) {
+      await prefs.remove(prefsKey(deck));
+    }
+    ref.invalidateSelf();
   }
 }
 
@@ -476,8 +521,9 @@ final discoverFiltersProvider =
 class DiscoverFiltersController extends Notifier<DiscoverFilters> {
   @override
   DiscoverFilters build() {
-    // Onboarding picks are the default language and type filters. Genres only
-    // steer the ranking, so the first deck is not filtered down to nothing.
+    // The languages and types saved in Profile are the default filters; a
+    // new user has none, so nothing is filtered until they pick something.
+    // Genres only steer the ranking.
     final languages = ref.watch(preferencesProvider.select((p) => p.languages));
     final types = ref.watch(preferencesProvider.select((p) => p.types));
     return DiscoverFilters(languages: languages, types: types);

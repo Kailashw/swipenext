@@ -18,7 +18,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
-  testWidgets('sign in, onboard, then all four gestures and undo', (
+  testWidgets('sign in, first-use guide, then all four gestures and undo', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2280);
@@ -66,43 +66,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Running in local demo mode'), findsOneWidget);
 
-    // ── Onboarding: three steps ──
-    expect(find.text('Which languages do you watch in?'), findsOneWidget);
-    expect(find.text('More languages...'), findsOneWidget);
-    await tester.tap(find.text('English'));
-    await tester.pump();
-    await tester.tap(find.text('Korean'));
-    await tester.pump();
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Thriller'));
-    await tester.pump();
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Movies'));
-    await tester.pump();
-    await tester.tap(find.text('Web Series'));
-    await tester.pump();
-    await tester.tap(find.text('Start Swiping'));
-    await tester.pumpAndSettle();
-
-    // ── A new user gets the tutorial first; skipping it leads to Discover ──
-    expect(find.text('Swipe to sort'), findsOneWidget);
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
-
-    // ── Lands on the centre Discover tab with a ranked deck ──
+    // ── No questionnaire: straight to Discover, under the first-use guide ──
     expect(find.byType(SwipeDeck), findsOneWidget);
+    expect(find.text('How Films works'), findsOneWidget);
+    expect(find.text('Watched'), findsOneWidget);
+    expect(find.text('Your watchlist'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('How Films works'), findsNothing);
+
+    // ── Nothing is filtered until the user picks something ──
+    final filters = container.read(discoverFiltersProvider);
+    expect(filters.languages, isEmpty);
+    expect(filters.types, isEmpty);
+    expect(filters.genres, isEmpty);
     final deck = container.read(deckProvider);
     expect(deck.cards.length, greaterThan(5));
-    expect(
-      deck.cards.every((c) => ['English', 'Korean'].contains(c.item.language)),
-      isTrue,
-    );
-    // Onboarding picked Thriller, so a thriller leads the deck.
-    expect(deck.cards.first.item.genres, contains('Thriller'));
+    expect(deck.cards.map((c) => c.item.language).toSet().length, greaterThan(1));
     expect(find.textContaining('★'), findsWidgets);
 
     // ── Swipe right: watched, then rate from the pill ──

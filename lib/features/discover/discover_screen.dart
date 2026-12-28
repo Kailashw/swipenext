@@ -8,6 +8,7 @@ import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../data/recommendation_engine.dart';
+import 'widgets/deck_guide.dart';
 import '../shell/deck_toggle.dart';
 import 'widgets/filter_bar.dart';
 import 'widgets/media_details_sheet.dart';
@@ -140,6 +141,19 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       _hidePill();
     });
 
+    final currentDeck = books ? DeckKind.books : DeckKind.films;
+    final showGuide = !ref.watch(deckGuidesSeenProvider).contains(currentDeck);
+
+    return Stack(
+      children: [
+        _buildScreen(deck, hasCards, books),
+        // The first time a deck is opened, explain it over the real screen.
+        if (showGuide) Positioned.fill(child: DeckGuide(deck: currentDeck)),
+      ],
+    );
+  }
+
+  Widget _buildScreen(DeckState deck, bool hasCards, bool books) {
     return SafeArea(
       bottom: false,
       child: Column(

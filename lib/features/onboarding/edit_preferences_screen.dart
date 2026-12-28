@@ -50,12 +50,6 @@ class _EditPreferencesScreenState extends ConsumerState<EditPreferencesScreen> {
     _types = prefs.types.toSet();
   }
 
-  bool get _valid => switch (widget.section) {
-        PreferenceSection.languages => _languages.isNotEmpty,
-        PreferenceSection.genres => _genres.isNotEmpty,
-        PreferenceSection.types => _types.isNotEmpty,
-      };
-
   Future<void> _save() async {
     final current = ref.read(preferencesProvider);
     await ref.read(preferencesProvider.notifier).save(
@@ -100,7 +94,8 @@ class _EditPreferencesScreenState extends ConsumerState<EditPreferencesScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: FilledButton(
-                onPressed: _valid ? _save : null,
+                // Saving with nothing picked means "no preference".
+                onPressed: _save,
                 child: const Text('Save'),
               ),
             ),
