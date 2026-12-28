@@ -270,6 +270,138 @@ void main() {
       expect(saved.single['tvdb_id'], isNull);
     });
 
+    test('upgrades a version 2 database without touching its rows', () async {
+      // The schema exactly as version 2 created it.
+      final v2 = await databaseFactoryFfiNoIsolate.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onCreate: (db, _) async {
+            await db.execute('''
+              CREATE TABLE swipes (
+                media_id TEXT PRIMARY KEY,
+                action TEXT NOT NULL,
+                quick_rating TEXT,
+                timestamp INTEGER NOT NULL,
+                snoozed_until INTEGER,
+                media_json TEXT NOT NULL,
+                trakt_id INTEGER,
+                imdb_id TEXT,
+                tmdb_id INTEGER,
+                tvdb_id INTEGER,
+                media_fetched_at INTEGER
+              )
+            ''');
+            await db.execute('''
+              CREATE TABLE where_to_watch_cache (
+                cache_key TEXT PRIMARY KEY,
+                fetched_at INTEGER NOT NULL,
+                options_json TEXT NOT NULL
+              )
+            ''');
+          },
+        ),
+      );
+      await v2.insert('swipes', {
+        'media_id': 'tmdb_movie_27205',
+        'action': 'watched',
+        'quick_rating': 'loved',
+        'timestamp': 5,
+        'media_json':
+            '{"id":"tmdb_movie_27205","title":"Inception","year":2010,'
+            '"type":"movie","genres":["Sci-Fi"]}',
+        'tmdb_id': 27205,
+        'media_fetched_at': 4,
+      });
+      await v2.insert('swipes', {
+        'media_id': 'tmdb_tv_1399',
+        'action': 'snoozed',
+        'timestamp': 6,
+        'snoozed_until': 900,
+        'media_json':
+            '{"id":"tmdb_tv_1399","title":"T","year":2011,"type":"webSeries"}',
+        'tmdb_id': 1399,
+        'media_fetched_at': 6,
+      });
+      await v2.insert('where_to_watch_cache', {
+        'cache_key': 'k',
+        'fetched_at': 7,
+        'options_json': '[]',
+      });
+      final before = await v2.query('swipes', orderBy: 'media_id');
+      await v2.close();
+
+      final db = LocalDb(factory: databaseFactoryFfiNoIsolate, path: path);
+      await db.open();
+      addTearDown(db.close);
+
+      final raw = await databaseFactoryFfiNoIsolate.openDatabase(path);
+      addTearDown(raw.close);
+      expect(await raw.getVersion(), 3);
+      expect(await raw.query('swipes', orderBy: 'media_id'), before);
+      expect(await raw.query('where_to_watch_cache'), hasLength(1));
+
+      final all = await db.loadAll();
+      expect(all.map((e) => e.record.action), [
+        SwipeAction.snoozed,
+        SwipeAction.watched,
+      ]);
+      expect(all.last.record.quickRating, QuickRating.loved);
+      expect(all.last.item.type, MediaType.movie);
+
+      // The new table is there and empty.
+      expect(await db.readCatalogCache('any'), isNull);
+    });
+
+    test('the catalogue cache keeps a payload and drops old rows', () async {
+      final db = LocalDb(factory: databaseFactoryFfiNoIsolate, path: path);
+      await db.open();
+      addTearDown(db.close);
+      final start = DateTime(2026, 12, 1);
+
+      await db.writeCatalogCache('old', '[1]', now: start);
+      await db.writeCatalogCache('old', '[2]', now: start);
+      final stored = await db.readCatalogCache('old');
+      expect(stored!.payload, '[2]');
+      expect(stored.fetchedAt, start);
+
+      await db.writeCatalogCache(
+        'new',
+        '[3]',
+        now: start.add(LocalDb.catalogCacheRetention + const Duration(days: 1)),
+      );
+      expect(await db.readCatalogCache('old'), isNull);
+      expect((await db.readCatalogCache('new'))!.payload, '[3]');
+
+      await db.clearAll();
+      expect(await db.readCatalogCache('new'), isNull);
+    });
+
+    test('a book keeps its type when stored and read back', () async {
+      final db = LocalDb(factory: databaseFactoryFfiNoIsolate, path: path);
+      await db.open();
+      addTearDown(db.close);
+      const book = MediaItem(
+        id: 'books:open_library:OL82563W',
+        title: 'A Book',
+        year: 1997,
+        language: 'English',
+        type: MediaType.book,
+        genres: ['Fantasy'],
+        rating: 8.4,
+        runtimeOrEpisodes: '302 pages',
+        overview: '',
+        posterUrl: '',
+        cast: ['An Author'],
+      );
+      await db.upsert(entry(book));
+
+      final read = (await db.loadAll()).single.item;
+      expect(read.type, MediaType.book);
+      expect(read.cast, ['An Author']);
+      expect(read.tmdbId, isNull);
+    });
+
     test('a fresh database has the same columns as an upgraded one', () async {
       final db = LocalDb(factory: databaseFactoryFfiNoIsolate, path: path);
       await db.open();

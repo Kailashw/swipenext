@@ -3,14 +3,15 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'catalog_cache.dart';
 import 'models/models.dart';
 
-/// sqflite store for swipe history, the watchlist, snooze timestamps and the
-/// "Where to Watch" cache.
+/// sqflite store for swipe history, the watchlist, snooze timestamps, the
+/// "Where to Watch" cache and the catalogue cache.
 ///
 /// Each row keeps a JSON snapshot of the title so the watchlist still renders
 /// when the catalogue source changes or the device is offline.
-class LocalDb {
+class LocalDb implements CatalogCache {
   LocalDb({this._factory, this._path});
 
   final DatabaseFactory? _factory;
@@ -45,17 +46,31 @@ class LocalDb {
             )
           ''');
           await _createWhereToWatchCache(db);
+          await _createCatalogCache(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
           if (oldVersion < 2) await _upgradeToV2(db);
+          // Version 3 only adds a table; no existing row is touched.
+          if (oldVersion < 3) await _createCatalogCache(db);
         },
       ),
     );
   }
 
   /// Version 2 adds the external id columns, the time each title was last
-  /// read from the catalogue, and the "Where to Watch" cache.
-  static const int schemaVersion = 2;
+  /// read from the catalogue, and the "Where to Watch" cache. Version 3 adds
+  /// the catalogue cache used by the Books deck.
+  static const int schemaVersion = 3;
+
+  static const String _catalogCacheTable = 'catalog_cache';
+
+  static Future<void> _createCatalogCache(Database db) => db.execute('''
+        CREATE TABLE IF NOT EXISTS $_catalogCacheTable (
+          cache_key TEXT PRIMARY KEY,
+          fetched_at INTEGER NOT NULL,
+          payload_json TEXT NOT NULL
+        )
+      ''');
 
   static const String _cacheTable = 'where_to_watch_cache';
 
@@ -166,6 +181,46 @@ class LocalDb {
   Future<void> clearAll() async {
     await _database.delete(_table);
     await _database.delete(_cacheTable);
+    await _database.delete(_catalogCacheTable);
+  }
+
+  /// How long a catalogue cache row is kept before [writeCatalogCache]
+  /// removes it.
+  static const Duration catalogCacheRetention = Duration(days: 30);
+
+  @override
+  Future<CachedCatalogPayload?> readCatalogCache(String cacheKey) async {
+    final rows = await _database.query(
+      _catalogCacheTable,
+      where: 'cache_key = ?',
+      whereArgs: [cacheKey],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return (
+      fetchedAt: DateTime.fromMillisecondsSinceEpoch(
+        rows.first['fetched_at'] as int,
+      ),
+      payload: rows.first['payload_json'] as String,
+    );
+  }
+
+  @override
+  Future<void> writeCatalogCache(
+    String cacheKey,
+    String payload, {
+    required DateTime now,
+  }) async {
+    await _database.insert(_catalogCacheTable, {
+      'cache_key': cacheKey,
+      'fetched_at': now.millisecondsSinceEpoch,
+      'payload_json': payload,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _database.delete(
+      _catalogCacheTable,
+      where: 'fetched_at < ?',
+      whereArgs: [now.subtract(catalogCacheRetention).millisecondsSinceEpoch],
+    );
   }
 
   /// Cached "Where to Watch" results for [cacheKey], or null when there are

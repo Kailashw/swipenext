@@ -11,6 +11,7 @@ import '../../data/models/models.dart';
 import '../discover/widgets/media_details_sheet.dart';
 import '../discover/widgets/poster_image.dart';
 import '../share/share_list_sheet.dart';
+import '../shell/deck_toggle.dart';
 
 class SavedScreen extends ConsumerStatefulWidget {
   const SavedScreen({super.key});
@@ -30,14 +31,20 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
           .read(libraryProvider.notifier)
           .record(entry.item, SwipeAction.watched),
     );
-    showAppToast('Moved "${entry.item.title}" to Watched');
+    showAppToast(
+      'Moved "${entry.item.title}" to '
+      '${SwipeAction.watched.labelFor(entry.item.type)}',
+    );
   }
 
   void _moveToWatchlist(LibraryEntry entry) {
     unawaited(
       ref.read(libraryProvider.notifier).record(entry.item, SwipeAction.saved),
     );
-    showAppToast('Moved "${entry.item.title}" to Watchlist');
+    showAppToast(
+      'Moved "${entry.item.title}" to '
+      '${entry.item.type.isBook ? 'Want to read' : 'Watchlist'}',
+    );
   }
 
   void _remove(LibraryEntry entry) {
@@ -53,13 +60,17 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
       isScrollControlled: true,
       builder: (_) => _PickForTonightSheet(
         watchlist: watchlist.map((e) => e.item).toList(),
+        books: ref.read(currentDeckProvider) == DeckKind.books,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final library = ref.watch(libraryProvider);
+    // Films and books are kept apart: this shows the deck picked with the
+    // Films | Books toggle, and only films while books are switched off.
+    final library = ref.watch(deckLibraryProvider);
+    final books = ref.watch(currentDeckProvider) == DeckKind.books;
 
     final watchlist = library
         .where((e) => e.record.action == SwipeAction.saved)
@@ -69,8 +80,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         .toList();
     final inSegment = _segment == SwipeAction.saved ? watchlist : watched;
 
-    final types = {for (final e in inSegment) e.item.type}.toList()
-      ..sort((a, b) => a.index.compareTo(b.index));
+    // The Books half holds one type only, so it gets no type chips.
+    final types = books
+        ? const <MediaType>[]
+        : ({for (final e in inSegment) e.item.type}.toList()
+          ..sort((a, b) => a.index.compareTo(b.index)));
     final languages = {for (final e in inSegment) e.item.language}.toList()
       ..sort();
 
@@ -101,15 +115,21 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(width: 4),
-                IconButton(
-                  tooltip: 'Share watchlist',
-                  onPressed: watchlist.isEmpty
-                      ? null
-                      : () => showShareListSheet(
-                          context,
-                          watchlist.map((e) => e.item).toList(),
-                        ),
-                  icon: const Icon(Icons.ios_share_rounded),
+                // A shared list is a set of film ids; books have none.
+                if (!books)
+                  IconButton(
+                    tooltip: 'Share watchlist',
+                    onPressed: watchlist.isEmpty
+                        ? null
+                        : () => showShareListSheet(
+                            context,
+                            watchlist.map((e) => e.item).toList(),
+                          ),
+                    icon: const Icon(Icons.ios_share_rounded),
+                  ),
+                const Padding(
+                  padding: EdgeInsets.only(left: 4),
+                  child: DeckToggle(compact: true),
                 ),
                 // The button takes what is left, so the title never wraps.
                 Expanded(
@@ -122,8 +142,8 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
                       icon: const Icon(Icons.casino_outlined, size: 20),
-                      label: const Text(
-                        'Pick for Tonight',
+                      label: Text(
+                        books ? 'Pick a Book' : 'Pick for Tonight',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -140,11 +160,16 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
               segments: [
                 ButtonSegment(
                   value: SwipeAction.saved,
-                  label: Text('Watchlist (${watchlist.length})'),
+                  label: Text(
+                    '${books ? 'Want to read' : 'Watchlist'} '
+                    '(${watchlist.length})',
+                  ),
                 ),
                 ButtonSegment(
                   value: SwipeAction.watched,
-                  label: Text('Watched (${watched.length})'),
+                  label: Text(
+                    '${books ? 'Read' : 'Watched'} (${watched.length})',
+                  ),
                 ),
               ],
               selected: {_segment},
@@ -190,7 +215,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
             const SizedBox(height: 12),
           Expanded(
             child: visible.isEmpty
-                ? _EmptyState(segment: _segment, filtered: inSegment.isNotEmpty)
+                ? _EmptyState(
+                    segment: _segment,
+                    filtered: inSegment.isNotEmpty,
+                    books: books,
+                  )
                 : GridView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     gridDelegate:
@@ -227,7 +256,13 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.segment, required this.filtered});
+  const _EmptyState({
+    required this.segment,
+    required this.filtered,
+    this.books = false,
+  });
+
+  final bool books;
 
   final SwipeAction segment;
 
@@ -243,7 +278,9 @@ class _EmptyState extends StatelessWidget {
     } else if (isWatchlist) {
       body = 'Double tap a card in Discover to save it here.';
     } else {
-      body = 'Swipe a card right in Discover once you have seen it.';
+      body = books
+          ? 'Swipe a card right in Discover once you have read it.'
+          : 'Swipe a card right in Discover once you have seen it.';
     }
 
     return Center(
@@ -329,7 +366,9 @@ class _LibraryCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      '★ ${item.rating.toStringAsFixed(1)}',
+                      item.type.isBook && item.rating <= 0
+                          ? item.type.label
+                          : '★ ${item.rating.toStringAsFixed(1)}',
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -355,14 +394,22 @@ class _LibraryCard extends StatelessWidget {
                     },
                     itemBuilder: (context) => [
                       if (isWatched)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: _CardMenu.moveToWatchlist,
-                          child: Text('Move to Watchlist'),
+                          child: Text(
+                            entry.item.type.isBook
+                                ? 'Move to Want to read'
+                                : 'Move to Watchlist',
+                          ),
                         )
                       else
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: _CardMenu.markWatched,
-                          child: Text('Mark as watched'),
+                          child: Text(
+                            entry.item.type.isBook
+                                ? 'Mark as read'
+                                : 'Mark as watched',
+                          ),
                         ),
                       const PopupMenuItem(
                         value: _CardMenu.remove,
@@ -386,8 +433,10 @@ class _LibraryCard extends StatelessWidget {
         Text(
           [
             if (item.year > 0) '${item.year}',
-            item.type.label,
-            item.language,
+            // A book is better told apart by who wrote it than by "Book".
+            if (item.type.isBook && item.cast.isNotEmpty)
+              item.cast.first
+            else ...[item.type.label, item.language],
           ].join(' • '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -454,7 +503,9 @@ class _RatingRow extends StatelessWidget {
 
 /// Picks one random watchlist title, optionally narrowed by type or genre.
 class _PickForTonightSheet extends StatefulWidget {
-  const _PickForTonightSheet({required this.watchlist});
+  const _PickForTonightSheet({required this.watchlist, this.books = false});
+
+  final bool books;
 
   final List<MediaItem> watchlist;
 
@@ -525,13 +576,15 @@ class _PickForTonightSheetState extends State<_PickForTonightSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Pick for Tonight',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+            Text(
+              widget.books ? 'Pick a Book' : 'Pick for Tonight',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'One title from your watchlist, chosen at random.',
+            Text(
+              widget.books
+                  ? 'One book from your list, chosen at random.'
+                  : 'One title from your watchlist, chosen at random.',
               style: TextStyle(color: AppColors.textMuted),
             ),
             if (widget.watchlist.isNotEmpty) ...[
@@ -671,9 +724,11 @@ class _PickResult extends StatelessWidget {
               Text(
                 [
                   if (item.year > 0) '${item.year}',
-                  item.type.label,
-                  item.language,
-                  '★ ${item.rating.toStringAsFixed(1)}',
+                  if (item.type.isBook && item.cast.isNotEmpty)
+                    item.cast.first
+                  else ...[item.type.label, item.language],
+                  if (!(item.type.isBook && item.rating <= 0))
+                    '★ ${item.rating.toStringAsFixed(1)}',
                 ].join(' • '),
                 style: const TextStyle(color: AppColors.textMuted),
               ),

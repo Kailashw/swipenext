@@ -37,9 +37,17 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
   @override
   void initState() {
     super.initState();
-    _loadWhereToWatch();
-    // Discover results from TMDB carry no cast or runtime; fetch them here.
-    if (_item.cast.isEmpty || _item.runtimeOrEpisodes.isEmpty) {
+    if (_item.type.isBook) {
+      // Books have nowhere to "watch"; nothing is looked up.
+      _watchLoading = false;
+    } else {
+      _loadWhereToWatch();
+    }
+    // Discover results carry no cast or runtime (TMDB) and no description
+    // (books); fetch them here, once the user has opened the title.
+    if (_item.type.isBook
+        ? _item.overview.isEmpty
+        : _item.cast.isEmpty || _item.runtimeOrEpisodes.isEmpty) {
       _loading = true;
       _loadDetails();
     }
@@ -47,8 +55,10 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
 
   Future<void> _loadDetails() async {
     try {
-      final detailed =
-          await ref.read(mediaRepositoryProvider).details(widget.item);
+      final detailed = await repositoryFor(
+        ref,
+        widget.item,
+      ).details(widget.item);
       if (mounted) setState(() => _item = detailed);
     } on Exception {
       // Keep showing what we already have.
@@ -124,30 +134,40 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
                       style: const TextStyle(color: AppColors.textMuted),
                     ),
                     const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        const Icon(Icons.star_rounded,
-                            color: AppColors.gold, size: 22),
-                        const SizedBox(width: 4),
-                        Text(
-                          item.rating.toStringAsFixed(1),
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                    // A book too few readers have rated shows no rating.
+                    if (!(item.type.isBook && item.rating <= 0))
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            color: AppColors.gold,
+                            size: 22,
                           ),
-                        ),
-                        const Text(
-                          ' / 10',
-                          style: TextStyle(color: AppColors.textMuted),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 4),
+                          Text(
+                            item.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const Text(
+                            ' / 10',
+                            style: TextStyle(color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 10),
                     if (item.runtimeOrEpisodes.isNotEmpty)
                       Row(
                         children: [
-                          const Icon(Icons.schedule,
-                              size: 18, color: AppColors.textMuted),
+                          Icon(
+                            item.type.isBook
+                                ? Icons.menu_book_outlined
+                                : Icons.schedule,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(child: Text(item.runtimeOrEpisodes)),
                         ],
@@ -167,16 +187,28 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
             const SizedBox(height: 18),
             _ChipWrap(labels: item.genres, highlighted: true),
           ],
-          const _SectionTitle('Where to watch'),
-          _WhereToWatch(options: _watchOptions, loading: _watchLoading),
-          const _SectionTitle('Synopsis'),
+          if (!item.type.isBook) ...[
+            const _SectionTitle('Where to watch'),
+            _WhereToWatch(options: _watchOptions, loading: _watchLoading),
+          ],
+          _SectionTitle(item.type.isBook ? 'About this book' : 'Synopsis'),
           Text(
-            item.overview.isEmpty
-                ? 'No synopsis is available for this title yet.'
-                : item.overview,
+            item.overview.isNotEmpty
+                ? item.overview
+                : item.type.isBook
+                ? (_loading
+                      ? 'Loading description…'
+                      : 'No description is available for this book yet.')
+                : 'No synopsis is available for this title yet.',
             style: const TextStyle(fontSize: 15, height: 1.5),
           ),
-          const _SectionTitle('Cast'),
+          _SectionTitle(
+            !item.type.isBook
+                ? 'Cast'
+                : item.cast.length == 1
+                ? 'Author'
+                : 'Authors',
+          ),
           if (item.cast.isNotEmpty)
             _ChipWrap(labels: item.cast)
           else

@@ -16,3 +16,9 @@ class_name = "RateLimiter"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RateLimiter"]
+
+# Stored copies of Open Library answers for the Books deck (see the /books
+# routes in src/worker.js). The id names the store; it is not a secret.
+[[kv_namespaces]]
+binding = "BOOKS"
+id = "6e33645fd27e4cce9f7a86f77b8b7c81"

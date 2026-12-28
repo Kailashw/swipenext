@@ -8,6 +8,7 @@ import '../../core/router.dart';
 import '../../core/theme.dart';
 import '../../data/models/models.dart';
 import '../../data/recommendation_engine.dart';
+import '../shell/deck_toggle.dart';
 import 'widgets/filter_bar.dart';
 import 'widgets/media_details_sheet.dart';
 import 'widgets/swipe_deck.dart';
@@ -85,7 +86,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
       case SwipeAction.watched:
         _showPill(rateTarget: card.item);
       case SwipeAction.saved:
-        _showPill(message: '🔖 Saved to Watchlist');
+        _showPill(
+          message: card.item.type.isBook
+              ? '🔖 Added to Want to read'
+              : '🔖 Saved to Watchlist',
+        );
       case SwipeAction.snoozed:
         _showPill(message: '⏳ Back in 3 weeks');
       case SwipeAction.notInterested:
@@ -128,21 +133,32 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   Widget build(BuildContext context) {
     final deck = ref.watch(deckProvider);
     final hasCards = deck.cards.isNotEmpty;
+    final books = ref.watch(currentDeckProvider) == DeckKind.books;
+    // A swipe made in one deck cannot be undone from the other.
+    ref.listen(currentDeckProvider, (_, _) {
+      _undoStack.clear();
+      _hidePill();
+    });
 
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
             child: Row(
               children: [
-                Icon(Icons.movie_filter_rounded, color: AppColors.gold),
-                SizedBox(width: 10),
-                Text(
+                Icon(
+                  books ? Icons.menu_book_rounded : Icons.movie_filter_rounded,
+                  color: AppColors.gold,
+                ),
+                const SizedBox(width: 10),
+                const Text(
                   'Discover',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
                 ),
+                const Spacer(),
+                const DeckToggle(),
               ],
             ),
           ),
@@ -169,6 +185,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             canUndo: _undoStack.isNotEmpty,
             onUndo: _undo,
             onAction: _trigger,
+            books: books,
           ),
           const SizedBox(height: 10),
         ],
@@ -183,7 +200,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     if (deck.error != null) {
       return _DeckMessage(
         icon: Icons.cloud_off_rounded,
-        title: 'Could not load titles',
+        title: ref.read(currentDeckProvider) == DeckKind.books
+            ? 'Could not load books'
+            : 'Could not load titles',
         body: 'Check your connection and try again.',
         primaryLabel: 'Retry',
         onPrimary: ref.read(deckProvider.notifier).reload,
@@ -197,7 +216,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             'Nothing left for these filters. Widen them, or bring back '
             'the titles you skipped for later.',
         primaryLabel: 'Clear filters',
-        onPrimary: ref.read(discoverFiltersProvider.notifier).clear,
+        onPrimary: ref
+            .read(filtersProviderFor(ref.read(currentDeckProvider)).notifier)
+            .clear,
         secondaryLabel: 'Bring back snoozed',
         onSecondary: _releaseSnoozed,
       );
@@ -344,8 +365,11 @@ class _ActionRow extends StatelessWidget {
     required this.canUndo,
     required this.onUndo,
     required this.onAction,
+    this.books = false,
   });
 
+  /// True on the Books deck, where the actions are named for reading.
+  final bool books;
   final bool enabled;
   final bool canUndo;
   final VoidCallback onUndo;
@@ -381,14 +405,14 @@ class _ActionRow extends StatelessWidget {
         _RoundButton(
           icon: Icons.bookmark_add_rounded,
           color: AppColors.saved,
-          tooltip: 'Save to watchlist',
+          tooltip: books ? 'Want to read' : 'Save to watchlist',
           size: 48,
           onPressed: action(SwipeAction.saved),
         ),
         _RoundButton(
           icon: Icons.check_rounded,
           color: AppColors.watched,
-          tooltip: 'Watched',
+          tooltip: books ? 'Read' : 'Watched',
           onPressed: action(SwipeAction.watched),
         ),
       ],

@@ -27,6 +27,10 @@ Built and checked with Flutter 3.50 / Dart 3.14. This Flutter version ships
 Material in the `material_ui` package, so widgets are imported from
 `package:material_ui/material_ui.dart`.
 
+To try a debug build that has Firebase configured on an emulator with no
+Google account, add `--dart-define=DEMO_SIGN_IN=true`: it uses the demo
+account instead of Google sign-in. Release builds ignore it.
+
 ### Live data from TMDB
 
 Copy `secrets.example.json` to `secrets.json` (ignored by git), put your TMDB
@@ -105,6 +109,27 @@ Build the app against it with `API_PROXY_BASE_URL` set to the Worker's
 address and **without** `TMDB_API_KEY`: a key passed to the build is compiled
 in even when the proxy is used. With neither set, the app uses the built-in
 demo catalogue.
+
+### Books deck (switched off by default)
+
+A second deck, Books, sits behind a switch and is off in every normal build.
+While it is off the app shows films and series only, exactly as before.
+
+- **Turn it on for everyone:** add `"books_enabled": true` to the remote
+  config file. **For one test build:** `--dart-define=BOOKS_DECK=true`.
+- **Where books come from:** Open Library, through the proxy's `/books`
+  routes (search by one subject, a work's description, a cover picture).
+  Open Library is slow, so the proxy keeps its answers in a Workers KV store
+  (binding `BOOKS` in `proxy/wrangler.toml`) and serves repeats from there.
+  The app never calls Open Library itself. Without `API_PROXY_BASE_URL` it
+  uses a small set of built-in public-domain books.
+- **On the phone:** a page of books is kept for a day and a description for a
+  month (`catalog_cache` table, database version 3). Descriptions are only
+  fetched when a book is opened.
+- **Kept apart from films:** books have their own filters, their own ranking
+  (`BookRecommendationEngine`) and their own half of the Saved tab. Film
+  swipes never influence book suggestions, or the other way round. Books are
+  not part of shared lists or the home screen widget.
 
 The proxy keeps the key secret. It does not yet check that a request comes
 from the genuine app (that is Firebase App Check), so anyone who learns its

@@ -60,6 +60,9 @@
   <li><strong>Poster images</strong> are loaded by your phone directly from TMDB's image servers, so TMDB sees your IP address for those, as with any internet request.</li>
 </ul>
 
+<h3>Open Library (books, where the Books deck is available)</h3>
+<p>If the Books deck is switched on in your copy of the app, book titles, authors, descriptions and covers come from <a href="https://openlibrary.org/">Open Library</a>, a project of the Internet Archive. All of it, covers included, is requested through the relay described in the next section, so Open Library sees the relay's address and never yours. The relay passes on only the genre, language and earliest year you filtered by, or the ID number of the book or cover you opened. It does not send your name, email address, account ID or swipe history. The relay keeps a copy of Open Library's answers (book lists, descriptions and cover pictures) so they load quickly; these copies contain nothing about you. Open Library's handling is described in the <a href="https://archive.org/about/terms.php">Internet Archive's terms and privacy policy</a>.</p>
+
 <h3>Cloudflare (catalogue relay)</h3>
 <p>The relay runs on <a href="https://www.cloudflare.com/">Cloudflare</a> Workers. It exists so that the key the app uses for TMDB is not stored on your phone. It receives the catalogue requests described above and your IP address, and nothing else: no name, email address, account ID or swipe history. To stop anyone flooding the service, it counts how many requests each IP address sends per minute; this count is held in memory and is not written to storage. I do not keep logs of these requests. Cloudflare, as the company running the servers, processes them in data centres near you, as described in the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a>.</p>
 
@@ -71,7 +74,7 @@
 <p>SwipeNext is free. It has no purchases or subscriptions and does not handle payment details.</p>
 
 <h2>Sharing</h2>
-<p>I do not sell your information and do not share it with anyone, other than the services named above (Google, TMDB and Cloudflare), which need it to provide sign-in, crash reports and the catalogue. I may disclose information if the law requires it.</p>
+<p>I do not sell your information and do not share it with anyone, other than the services named above (Google, TMDB, Open Library and Cloudflare), which need it to provide sign-in, crash reports and the catalogue. I may disclose information if the law requires it.</p>
 
 <h2>How long information is kept</h2>
 <ul>

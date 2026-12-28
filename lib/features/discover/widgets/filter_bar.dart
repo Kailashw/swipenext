@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/book_genres.dart';
 import '../../../core/genres.dart';
 import '../../../core/providers.dart';
 import '../../../core/region_languages.dart';
@@ -17,14 +18,19 @@ class DiscoverFilterBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final filters = ref.watch(discoverFiltersProvider);
-    final controller = ref.read(discoverFiltersProvider.notifier);
+    // Each deck has its own filters; books have no "Type" and their own
+    // genres and languages.
+    final deck = ref.watch(currentDeckProvider);
+    final books = deck == DeckKind.books;
+    final filters = ref.watch(filtersProviderFor(deck));
+    final controller = ref.read(filtersProviderFor(deck).notifier);
     final preferred = ref.watch(preferencesProvider.select((p) => p.languages));
+    final allLanguages = books ? kBookLanguageCodes.keys : kLanguageCodes.keys;
 
     // The user's own languages come first in the list.
     final languageOptions = [
-      ...preferred,
-      ...kLanguageCodes.keys.where((l) => !preferred.contains(l)),
+      ...preferred.where(allLanguages.contains),
+      ...allLanguages.where((l) => !preferred.contains(l)),
     ];
 
     final anyActive = filters.languages.isNotEmpty ||
@@ -51,28 +57,29 @@ class DiscoverFilterBar extends ConsumerWidget {
               onChanged: (value) => controller.setLanguages(value.toList()),
             ),
           ),
-          _FilterChipButton(
-            label: _summary(
-              'Type',
-              filters.types.map((t) => t.pluralLabel).toList(),
+          if (!books)
+            _FilterChipButton(
+              label: _summary(
+                'Type',
+                filters.types.map((t) => t.pluralLabel).toList(),
+              ),
+              active: filters.types.isNotEmpty,
+              onTap: () => _showMultiSelect<MediaType>(
+                context,
+                title: 'Type',
+                options: MediaTypeX.filmTypes,
+                initial: filters.types.toSet(),
+                labelOf: (t) => t.pluralLabel,
+                onChanged: (value) => controller.setTypes(value.toList()),
+              ),
             ),
-            active: filters.types.isNotEmpty,
-            onTap: () => _showMultiSelect<MediaType>(
-              context,
-              title: 'Type',
-              options: MediaType.values,
-              initial: filters.types.toSet(),
-              labelOf: (t) => t.pluralLabel,
-              onChanged: (value) => controller.setTypes(value.toList()),
-            ),
-          ),
           _FilterChipButton(
             label: _summary('Genre', filters.genres),
             active: filters.genres.isNotEmpty,
             onTap: () => _showMultiSelect<String>(
               context,
               title: 'Genre',
-              options: kGenres,
+              options: books ? kBookGenres : kGenres,
               initial: filters.genres.toSet(),
               labelOf: (g) => g,
               onChanged: (value) => controller.setGenres(value.toList()),
@@ -97,7 +104,7 @@ class DiscoverFilterBar extends ConsumerWidget {
             active: filters.minYear != null,
             onTap: () => _showSingleSelect<int>(
               context,
-              title: 'Released since',
+              title: books ? 'First published since' : 'Released since',
               options: _yearSteps,
               current: filters.minYear,
               labelOf: (y) => '$y or later',

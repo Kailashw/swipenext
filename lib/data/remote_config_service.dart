@@ -9,6 +9,11 @@ import '../core/safe_url.dart';
 /// `--dart-define=REMOTE_CONFIG_URL=https://.../config.json`. Not a secret.
 const String kRemoteConfigUrl = String.fromEnvironment('REMOTE_CONFIG_URL');
 
+/// What the Books deck switch is until the flag file says otherwise. Off in
+/// every normal build; a test build turns it on with
+/// `--dart-define=BOOKS_DECK=true`.
+const bool kBooksDeckDefault = bool.fromEnvironment('BOOKS_DECK');
+
 /// Which catalogue the app reads titles from.
 enum DataProvider {
   /// Trakt + Fanart.tv + TVmaze.
@@ -34,6 +39,7 @@ class RemoteConfig {
   const RemoteConfig({
     this.dataProvider = DataProvider.waterfall,
     this.whereToWatchLive = false,
+    this.booksEnabled = kBooksDeckDefault,
   });
 
   /// Used until a valid file has been fetched at least once.
@@ -44,6 +50,10 @@ class RemoteConfig {
   /// Whether "Where to Watch" may call the live streaming API. When false the
   /// app only offers the search links that need no API.
   final bool whereToWatchLive;
+
+  /// Whether the Books deck is offered. When false the app shows films and
+  /// series only, exactly as it did before the Books deck existed.
+  final bool booksEnabled;
 
   /// Reads a decoded flag file on top of [base].
   ///
@@ -57,7 +67,9 @@ class RemoteConfig {
   }) {
     if (json is! Map) return null;
     final live = json['where_to_watch_live'];
+    final books = json['books_enabled'];
     return RemoteConfig(
+      booksEnabled: books is bool ? books : base.booksEnabled,
       dataProvider:
           DataProvider.tryParse(json['data_provider']) ?? base.dataProvider,
       whereToWatchLive: live is bool ? live : base.whereToWatchLive,
@@ -68,10 +80,11 @@ class RemoteConfig {
   bool operator ==(Object other) =>
       other is RemoteConfig &&
       other.dataProvider == dataProvider &&
-      other.whereToWatchLive == whereToWatchLive;
+      other.whereToWatchLive == whereToWatchLive &&
+      other.booksEnabled == booksEnabled;
 
   @override
-  int get hashCode => Object.hash(dataProvider, whereToWatchLive);
+  int get hashCode => Object.hash(dataProvider, whereToWatchLive, booksEnabled);
 }
 
 /// Fetches the flag file and remembers the last valid one.
@@ -95,6 +108,7 @@ class RemoteConfigService {
 
   static const _providerKey = 'remote_config_data_provider';
   static const _whereToWatchKey = 'remote_config_where_to_watch_live';
+  static const _booksKey = 'remote_config_books_enabled';
 
   static const Duration timeout = Duration(seconds: 8);
 
@@ -103,11 +117,15 @@ class RemoteConfigService {
 
   /// The last valid config, or the defaults. Never touches the network.
   RemoteConfig get cached => RemoteConfig(
-        dataProvider: DataProvider.tryParse(_prefs.getString(_providerKey)) ??
-            RemoteConfig.defaults.dataProvider,
-        whereToWatchLive: _prefs.getBool(_whereToWatchKey) ??
-            RemoteConfig.defaults.whereToWatchLive,
-      );
+    dataProvider:
+        DataProvider.tryParse(_prefs.getString(_providerKey)) ??
+        RemoteConfig.defaults.dataProvider,
+    whereToWatchLive:
+        _prefs.getBool(_whereToWatchKey) ??
+        RemoteConfig.defaults.whereToWatchLive,
+    booksEnabled:
+        _prefs.getBool(_booksKey) ?? RemoteConfig.defaults.booksEnabled,
+  );
 
   /// Fetches the file once and returns the config to use. Any problem (no
   /// address, offline, timeout, redirect, non-200, oversized or malformed
@@ -139,6 +157,7 @@ class RemoteConfigService {
 
       await _prefs.setString(_providerKey, parsed.dataProvider.name);
       await _prefs.setBool(_whereToWatchKey, parsed.whereToWatchLive);
+      await _prefs.setBool(_booksKey, parsed.booksEnabled);
       return parsed;
     } catch (_) {
       // Deliberately silent: nothing about the request is logged.

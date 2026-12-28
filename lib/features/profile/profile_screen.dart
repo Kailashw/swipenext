@@ -16,6 +16,7 @@ import '../../core/theme.dart';
 import '../../data/auth_repository.dart';
 import '../../data/models/models.dart';
 import '../onboarding/edit_preferences_screen.dart';
+import '../shell/deck_toggle.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -24,8 +25,16 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider);
     final prefs = ref.watch(preferencesProvider);
-    final library = ref.watch(libraryProvider);
-    final stats = _LibraryStats.from(library);
+    // The numbers follow the deck in use, so films and books are never added
+    // together. With the Books deck switched off this is films only.
+    final booksEnabled = ref.watch(booksEnabledProvider);
+    final books = ref.watch(currentDeckProvider) == DeckKind.books;
+    final stats = _LibraryStats.from(ref.watch(deckLibraryProvider));
+    // Export and the snooze row cover everything, whichever deck is showing.
+    final library = ref.watch(enabledLibraryProvider);
+    final snoozedInAll = library
+        .where((e) => e.record.action == SwipeAction.snoozed)
+        .length;
     final source = ref.watch(mediaRepositoryProvider).sourceLabel;
 
     return SafeArea(
@@ -35,17 +44,36 @@ class ProfileScreen extends ConsumerWidget {
         children: [
           if (user != null) _AccountHeader(user: user),
           const SizedBox(height: 16),
-          Row(
+          if (booksEnabled) ...[
+            const Align(alignment: Alignment.centerRight, child: DeckToggle()),
+            const SizedBox(height: 12),
+          ],
+          // An author's name is shrunk to fit, which would leave that tile
+          // shorter than its neighbours; stretch the row so they match.
+          _EqualHeight(
+            enabled: books,
             children: [
-              _StatTile(label: 'Watched', value: '${stats.watched}'),
+              _StatTile(
+                label: books ? 'Read' : 'Watched',
+                value: '${stats.watched}',
+              ),
               const SizedBox(width: 10),
-              _StatTile(label: 'Saved', value: '${stats.saved}'),
+              _StatTile(
+                label: books ? 'Want to read' : 'Saved',
+                value: '${stats.saved}',
+              ),
               const SizedBox(width: 10),
-              _StatTile(label: 'Top language', value: stats.topLanguage ?? '—'),
+              if (books)
+                _StatTile(label: 'Top author', value: stats.topAuthor ?? '—')
+              else
+                _StatTile(
+                  label: 'Top language',
+                  value: stats.topLanguage ?? '—',
+                ),
             ],
           ),
           const SizedBox(height: 10),
-          _ExtraStats(stats: stats),
+          _ExtraStats(stats: stats, books: books),
           const _SectionHeader('Edit preferences'),
           _Group(
             children: [
@@ -95,10 +123,10 @@ class ProfileScreen extends ConsumerWidget {
                 leading: const Icon(Icons.snooze_rounded),
                 title: const Text('Clear snooze cache'),
                 subtitle: Text(
-                  stats.snoozed == 0
+                  snoozedInAll == 0
                       ? 'No titles are snoozed'
-                      : '${stats.snoozed} snoozed title'
-                            '${stats.snoozed == 1 ? '' : 's'} will come back now',
+                      : '$snoozedInAll snoozed title'
+                            '${snoozedInAll == 1 ? '' : 's'} will come back now',
                 ),
                 onTap: () => _clearSnoozes(ref),
               ),
@@ -295,6 +323,7 @@ class _LibraryStats {
     required this.snoozed,
     required this.topLanguage,
     required this.topGenre,
+    required this.topAuthor,
     required this.averageWatchedRating,
   });
 
@@ -305,20 +334,30 @@ class _LibraryStats {
   final int snoozed;
   final String? topLanguage;
   final String? topGenre;
+
+  /// First-named author seen most often. Only shown for books, where the
+  /// people list holds authors.
+  final String? topAuthor;
   final double? averageWatchedRating;
 
   factory _LibraryStats.from(List<LibraryEntry> library) {
     var watched = 0, saved = 0, loved = 0, hidden = 0, snoozed = 0;
     var ratingSum = 0.0;
+    var rated = 0;
     final languages = <String, int>{};
     final genres = <String, int>{};
+    final authors = <String, int>{};
 
     for (final entry in library) {
       final action = entry.record.action;
       switch (action) {
         case SwipeAction.watched:
           watched++;
-          ratingSum += entry.item.rating;
+          // A book with too few ratings carries 0, which is "unrated".
+          if (entry.item.rating > 0) {
+            ratingSum += entry.item.rating;
+            rated++;
+          }
           if (entry.record.quickRating == QuickRating.loved) loved++;
         case SwipeAction.saved:
           saved++;
@@ -333,6 +372,9 @@ class _LibraryStats {
         for (final genre in entry.item.genres) {
           genres.update(genre, (n) => n + 1, ifAbsent: () => 1);
         }
+        if (entry.item.cast.isNotEmpty) {
+          authors.update(entry.item.cast.first, (n) => n + 1, ifAbsent: () => 1);
+        }
       }
     }
 
@@ -344,7 +386,8 @@ class _LibraryStats {
       snoozed: snoozed,
       topLanguage: _top(languages),
       topGenre: _top(genres),
-      averageWatchedRating: watched == 0 ? null : ratingSum / watched,
+      topAuthor: _top(authors),
+      averageWatchedRating: rated == 0 ? null : ratingSum / rated,
     );
   }
 
@@ -436,6 +479,26 @@ class _AccountHeader extends ConsumerWidget {
   }
 }
 
+/// A row of tiles. With [enabled] every tile is as tall as the tallest one;
+/// without it the row is laid out exactly as a plain [Row].
+class _EqualHeight extends StatelessWidget {
+  const _EqualHeight({required this.enabled, required this.children});
+
+  final bool enabled;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return Row(children: children);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
+  }
+}
+
 class _StatTile extends StatelessWidget {
   const _StatTile({required this.label, required this.value});
 
@@ -452,6 +515,7 @@ class _StatTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -481,9 +545,10 @@ class _StatTile extends StatelessWidget {
 
 /// The second block of stats: loved, hidden, snoozed, top genre, rating.
 class _ExtraStats extends StatelessWidget {
-  const _ExtraStats({required this.stats});
+  const _ExtraStats({required this.stats, this.books = false});
 
   final _LibraryStats stats;
+  final bool books;
 
   @override
   Widget build(BuildContext context) {
@@ -505,7 +570,7 @@ class _ExtraStats extends StatelessWidget {
             _StatTile(label: 'Top genre', value: stats.topGenre ?? '—'),
             const SizedBox(width: 10),
             _StatTile(
-              label: 'Avg rating watched',
+              label: books ? 'Avg rating read' : 'Avg rating watched',
               value: average == null ? '—' : '★ ${average.toStringAsFixed(1)}',
             ),
           ],

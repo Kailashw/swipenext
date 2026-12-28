@@ -158,8 +158,10 @@ class TmdbMediaRepository implements MediaRepository {
     DiscoverFilters filters, {
     int page = 1,
   }) async {
-    final types =
-        filters.types.isEmpty ? MediaType.values : filters.types.toSet();
+    // Books never come from this catalogue.
+    final types = filters.types.isEmpty
+        ? MediaTypeX.filmTypes
+        : filters.types.where((type) => !type.isBook).toSet();
     final lists = await Future.wait(
       types.map((type) => _discoverType(type, filters, page)),
     );
@@ -213,6 +215,7 @@ class TmdbMediaRepository implements MediaRepository {
             : '$_animationGenre,${picked.join('|')}';
       case MediaType.movie:
       case MediaType.webSeries:
+      case MediaType.book:
         if (picked.isNotEmpty) query['with_genres'] = picked.join('|');
         query['without_genres'] = isTv
             ? '$_documentaryGenre,$_animationGenre'

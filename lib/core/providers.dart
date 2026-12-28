@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/auth_repository.dart';
+import '../data/books/book_recommendation_engine.dart';
+import '../data/books/books_repository.dart';
 import '../data/local_db.dart';
 import '../data/media_repository.dart';
 import '../data/models/models.dart';
@@ -49,6 +51,19 @@ final mediaRepositoryProvider = Provider<MediaRepository>(
 
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
+/// Where the Books deck reads from. Only ever used while the deck is on.
+final booksRepositoryProvider = Provider<MediaRepository>(
+  (ref) => createBooksRepository(
+    cache: ref.watch(localDbProvider),
+    now: ref.watch(clockProvider),
+  ),
+);
+
+/// The catalogue [item] belongs to: books and films never share one.
+MediaRepository repositoryFor(WidgetRef ref, MediaItem item) => ref.read(
+  item.type.isBook ? booksRepositoryProvider : mediaRepositoryProvider,
+);
+
 /// Looks up where a title can be watched in the device's country.
 final whereToWatchLoaderProvider = Provider<WhereToWatchLoader>(
   (ref) => WhereToWatchLoader(
@@ -83,6 +98,53 @@ class RemoteConfigController extends Notifier<RemoteConfig> {
 }
 
 const recommendationEngine = RecommendationEngine();
+const bookRecommendationEngine = BookRecommendationEngine();
+
+// ── Decks ──────────────────────────────────────────────────────────────────
+
+/// What Discover and Saved are showing.
+enum DeckKind { films, books }
+
+/// Whether the Books deck is offered at all. While this is false the app
+/// behaves exactly as it did before books existed.
+final booksEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(remoteConfigProvider.select((c) => c.booksEnabled)),
+);
+
+/// The deck the user picked with the Films | Books toggle, remembered across
+/// launches. Read [currentDeckProvider] instead, which also honours the
+/// switch.
+final selectedDeckProvider = NotifierProvider<SelectedDeckController, DeckKind>(
+  SelectedDeckController.new,
+);
+
+class SelectedDeckController extends Notifier<DeckKind> {
+  static const prefsKey = 'selected_deck';
+
+  @override
+  DeckKind build() {
+    final stored = ref.watch(sharedPreferencesProvider).getString(prefsKey);
+    return stored == DeckKind.books.name ? DeckKind.books : DeckKind.films;
+  }
+
+  Future<void> select(DeckKind deck) {
+    state = deck;
+    return ref.read(sharedPreferencesProvider).setString(prefsKey, deck.name);
+  }
+}
+
+/// The deck in use: always films while the Books deck is switched off, even
+/// if books was picked before it was turned off.
+final currentDeckProvider = Provider<DeckKind>(
+  (ref) => ref.watch(booksEnabledProvider)
+      ? ref.watch(selectedDeckProvider)
+      : DeckKind.films,
+);
+
+/// The filters of [deck]. Each deck keeps its own.
+NotifierProvider<DiscoverFiltersController, DiscoverFilters> filtersProviderFor(
+  DeckKind deck,
+) => deck == DeckKind.books ? bookFiltersProvider : discoverFiltersProvider;
 
 // ── Auth ───────────────────────────────────────────────────────────────────
 
@@ -375,6 +437,35 @@ class LibraryController extends Notifier<List<LibraryEntry>> {
   }
 }
 
+/// Everything the user may see: the whole library, minus books while the
+/// Books deck is switched off.
+final enabledLibraryProvider = Provider<List<LibraryEntry>>((ref) {
+  final library = ref.watch(libraryProvider);
+  if (ref.watch(booksEnabledProvider)) return library;
+  return _withoutBooks(library);
+});
+
+/// The part of the library that belongs to the deck in use.
+final deckLibraryProvider = Provider<List<LibraryEntry>>((ref) {
+  final library = ref.watch(libraryProvider);
+  if (ref.watch(currentDeckProvider) == DeckKind.books) {
+    return [
+      for (final entry in library)
+        if (entry.item.type.isBook) entry,
+    ];
+  }
+  return _withoutBooks(library);
+});
+
+/// [library] itself when it holds no book, so nothing rebuilds needlessly.
+List<LibraryEntry> _withoutBooks(List<LibraryEntry> library) {
+  if (!library.any((entry) => entry.item.type.isBook)) return library;
+  return [
+    for (final entry in library)
+      if (!entry.item.type.isBook) entry,
+  ];
+}
+
 // ── Discover: filters, catalogue, ranked deck ──────────────────────────────
 
 final discoverFiltersProvider =
@@ -419,6 +510,18 @@ class DiscoverFiltersController extends Notifier<DiscoverFilters> {
   void clear() => state = const DiscoverFilters();
 }
 
+/// Filters of the Books deck. They start empty: the languages and types
+/// picked in onboarding are about films.
+final bookFiltersProvider =
+    NotifierProvider<DiscoverFiltersController, DiscoverFilters>(
+      BookFiltersController.new,
+    );
+
+class BookFiltersController extends DiscoverFiltersController {
+  @override
+  DiscoverFilters build() => const DiscoverFilters();
+}
+
 final catalogProvider =
     AsyncNotifierProvider<CatalogController, List<MediaItem>>(
       CatalogController.new,
@@ -440,8 +543,13 @@ class CatalogController extends AsyncNotifier<List<MediaItem>> {
 
   @override
   Future<List<MediaItem>> build() {
-    final filters = ref.watch(discoverFiltersProvider);
-    final repository = ref.watch(mediaRepositoryProvider);
+    final deck = ref.watch(currentDeckProvider);
+    final filters = ref.watch(filtersProviderFor(deck));
+    final repository = ref.watch(
+      deck == DeckKind.books
+          ? booksRepositoryProvider
+          : mediaRepositoryProvider,
+    );
     _generation++;
     _page = 1;
     _hasMore = true;
@@ -458,8 +566,13 @@ class CatalogController extends AsyncNotifier<List<MediaItem>> {
     }
     _loadingMore = true;
     final generation = _generation;
-    final filters = ref.read(discoverFiltersProvider);
-    final repository = ref.read(mediaRepositoryProvider);
+    final deck = ref.read(currentDeckProvider);
+    final filters = ref.read(filtersProviderFor(deck));
+    final repository = ref.read(
+      deck == DeckKind.books
+          ? booksRepositoryProvider
+          : mediaRepositoryProvider,
+    );
     try {
       final next = await repository.discover(filters, page: _page + 1);
       // Filters changed or the catalogue was reloaded while this was running.
@@ -506,9 +619,12 @@ class DeckController extends Notifier<DeckState> {
 
   @override
   DeckState build() {
+    final books = ref.watch(currentDeckProvider) == DeckKind.books;
     final catalog = ref.watch(catalogProvider);
     final prefs = ref.watch(preferencesProvider);
-    final history = ref.watch(libraryProvider);
+    final library = ref.watch(libraryProvider);
+    // The film ranking never sees a book; the book ranking reads only books.
+    final history = books ? library : _withoutBooks(library);
 
     return catalog.when(
       loading: () {
@@ -517,12 +633,19 @@ class DeckController extends Notifier<DeckState> {
       },
       error: (error, _) => DeckState(error: error.toString()),
       data: (items) {
-        final cards = recommendationEngine.rank(
-          candidates: items,
-          history: history,
-          prefs: prefs,
-          now: ref.read(clockProvider)(),
-        );
+        final now = ref.read(clockProvider)();
+        final cards = books
+            ? bookRecommendationEngine.rank(
+                candidates: items,
+                history: history,
+                now: now,
+              )
+            : recommendationEngine.rank(
+                candidates: items,
+                history: history,
+                prefs: prefs,
+                now: now,
+              );
         // When another page arrives, keep the card the user is looking at on
         // top instead of letting the re-rank swap it out.
         final grew = _catalogLength > 0 && items.length > _catalogLength;
@@ -590,9 +713,11 @@ final tonightWidgetProvider = Provider<TonightWidget>((ref) => TonightWidget());
 final tonightWidgetSyncProvider = Provider<void>((ref) {
   final widget = ref.watch(tonightWidgetProvider);
   final signedIn = ref.watch(authControllerProvider) != null;
+  // "Pick for Tonight" is about something to watch, so books stay out.
   final watchlist = [
     for (final entry in ref.watch(libraryProvider))
-      if (entry.record.action == SwipeAction.saved) entry.item,
+      if (entry.record.action == SwipeAction.saved && !entry.item.type.isBook)
+        entry.item,
   ];
   unawaited(widget.update(watchlist, signedIn: signedIn));
 });

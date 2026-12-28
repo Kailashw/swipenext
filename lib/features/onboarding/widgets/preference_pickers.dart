@@ -202,24 +202,26 @@ class TypePicker extends StatelessWidget {
   final ValueChanged<Set<MediaType>> onChanged;
 
   static IconData iconFor(MediaType type) => switch (type) {
-        MediaType.movie => Icons.movie_outlined,
-        MediaType.webSeries => Icons.live_tv_outlined,
-        MediaType.documentary => Icons.public_outlined,
-        MediaType.anime => Icons.auto_awesome_outlined,
-      };
+    MediaType.movie => Icons.movie_outlined,
+    MediaType.webSeries => Icons.live_tv_outlined,
+    MediaType.documentary => Icons.public_outlined,
+    MediaType.anime => Icons.auto_awesome_outlined,
+    MediaType.book => Icons.menu_book_outlined,
+  };
 
   static String _blurb(MediaType type) => switch (type) {
-        MediaType.movie => 'Feature films for one sitting',
-        MediaType.webSeries => 'Shows to binge over a few nights',
-        MediaType.documentary => 'True stories and the real world',
-        MediaType.anime => 'Japanese animated films and series',
-      };
+    MediaType.movie => 'Feature films for one sitting',
+    MediaType.webSeries => 'Shows to binge over a few nights',
+    MediaType.documentary => 'True stories and the real world',
+    MediaType.anime => 'Japanese animated films and series',
+    MediaType.book => 'Books to read next',
+  };
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        for (final type in MediaType.values)
+        for (final type in MediaTypeX.filmTypes)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: _TypeCard(

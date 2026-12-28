@@ -75,15 +75,26 @@ abstract class AuthRepository {
   Future<DeleteAccountResult> deleteAccount();
 }
 
+/// Debug builds only: `--dart-define=DEMO_SIGN_IN=true` uses the local demo
+/// account instead of Google sign-in. Not a secret, and release builds
+/// ignore it.
+const bool kDemoSignIn = bool.fromEnvironment('DEMO_SIGN_IN');
+
 /// Returns the real repository when Firebase is configured.
 ///
 /// Without Firebase, debug builds get the local demo account so the app can be
 /// developed offline. Release builds never get it: sign-in reports a failure
 /// instead of letting anyone in as a made-up user.
+///
+/// [forceDemo] picks the demo account even when Firebase is configured, for
+/// trying a debug build on an emulator that has no Google account. It does
+/// nothing unless [allowDemo] is also true, so a release build ignores it.
 Future<AuthRepository> createAuthRepository(
   SharedPreferences prefs, {
   bool allowDemo = !kReleaseMode,
+  bool forceDemo = kDemoSignIn,
 }) async {
+  if (forceDemo && allowDemo) return MockAuthRepository(prefs);
   try {
     await Firebase.initializeApp().timeout(const Duration(seconds: 4));
     return FirebaseAuthRepository();

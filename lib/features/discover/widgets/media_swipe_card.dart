@@ -27,6 +27,16 @@ class MediaSwipeCard extends StatelessWidget {
   final SwipeAction? stampAction;
   final double stampOpacity;
 
+  /// Runtime or episode count; for a book, its author and page count.
+  String get _lengthLine {
+    final item = card.item;
+    if (!item.type.isBook) return item.runtimeOrEpisodes;
+    return [
+      if (item.cast.isNotEmpty) item.cast.first,
+      if (item.runtimeOrEpisodes.isNotEmpty) item.runtimeOrEpisodes,
+    ].join(' • ');
+  }
+
   final GestureDragStartCallback? onPanStart;
   final GestureDragUpdateCallback? onPanUpdate;
   final GestureDragEndCallback? onPanEnd;
@@ -76,11 +86,13 @@ class MediaSwipeCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  _Pill(
-                    text: '★ ${item.rating.toStringAsFixed(1)}',
-                    foreground: AppColors.gold,
-                    bold: true,
-                  ),
+                  // A book too few readers have rated shows no rating.
+                  if (!(item.type.isBook && item.rating <= 0))
+                    _Pill(
+                      text: '★ ${item.rating.toStringAsFixed(1)}',
+                      foreground: AppColors.gold,
+                      bold: true,
+                    ),
                   if (card.skippedEarlier) ...[
                     const SizedBox(height: 8),
                     const _Pill(
@@ -127,10 +139,10 @@ class MediaSwipeCard extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              if (item.runtimeOrEpisodes.isNotEmpty) ...[
+              if (_lengthLine.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
-                  item.runtimeOrEpisodes,
+                  _lengthLine,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -157,7 +169,11 @@ class MediaSwipeCard extends StatelessWidget {
           ),
         ),
         if (stampAction != null && stampOpacity > 0)
-          _Stamp(action: stampAction!, opacity: stampOpacity),
+          _Stamp(
+            action: stampAction!,
+            opacity: stampOpacity,
+            book: item.type.isBook,
+          ),
       ],
     );
 
@@ -254,8 +270,13 @@ class _Pill extends StatelessWidget {
 }
 
 class _Stamp extends StatelessWidget {
-  const _Stamp({required this.action, required this.opacity});
+  const _Stamp({
+    required this.action,
+    required this.opacity,
+    this.book = false,
+  });
 
+  final bool book;
   final SwipeAction action;
   final double opacity;
 
@@ -263,11 +284,11 @@ class _Stamp extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, color, alignment, angle) = switch (action) {
       SwipeAction.watched => (
-          'WATCHED',
-          AppColors.watched,
-          const Alignment(-0.75, -0.55),
-          -0.28,
-        ),
+        book ? 'READ' : 'WATCHED',
+        AppColors.watched,
+        const Alignment(-0.75, -0.55),
+        -0.28,
+      ),
       SwipeAction.notInterested => (
           'HIDE',
           AppColors.hide,

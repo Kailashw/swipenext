@@ -97,6 +97,29 @@ void main() {
       expect(config.whereToWatchLive, isTrue);
     });
 
+    test('the Books deck is off unless the file turns it on', () {
+      expect(RemoteConfig.defaults.booksEnabled, isFalse);
+      expect(RemoteConfig.tryParse(<String, Object?>{})!.booksEnabled, isFalse);
+      for (final bad in ['true', 1, null, <String>[]]) {
+        expect(
+          RemoteConfig.tryParse({'books_enabled': bad})!.booksEnabled,
+          isFalse,
+        );
+      }
+      final on = RemoteConfig.tryParse({'books_enabled': true})!;
+      expect(on.booksEnabled, isTrue);
+      expect(on.dataProvider, RemoteConfig.defaults.dataProvider);
+      // A later file that leaves the flag out keeps what was set.
+      expect(
+        RemoteConfig.tryParse(<String, Object?>{}, base: on)!.booksEnabled,
+        isTrue,
+      );
+      expect(
+        RemoteConfig.tryParse({'books_enabled': false}, base: on)!.booksEnabled,
+        isFalse,
+      );
+    });
+
     test('anything that is not a JSON object is rejected', () {
       expect(RemoteConfig.tryParse(null), isNull);
       expect(RemoteConfig.tryParse('waterfall'), isNull);

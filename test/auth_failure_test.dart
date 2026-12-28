@@ -35,6 +35,27 @@ void main() {
     expect(auth, isA<MockAuthRepository>());
   });
 
+  test('the demo switch works in a debug build and never in a release one',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    final debug = await createAuthRepository(
+      prefs,
+      allowDemo: true,
+      forceDemo: true,
+    );
+    expect(debug, isA<MockAuthRepository>());
+
+    final release = await createAuthRepository(
+      prefs,
+      allowDemo: false,
+      forceDemo: true,
+    );
+    expect(release, isNot(isA<MockAuthRepository>()));
+    expect((await release.signInWithGoogle()).user, isNull);
+  });
+
   testWidgets('a failed sign-in shows an error and stays signed out',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2280);
