@@ -143,7 +143,13 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                       ),
                       icon: const Icon(Icons.casino_outlined, size: 20),
                       label: Text(
-                        books ? 'Pick a Book' : 'Pick for Tonight',
+                        // With the deck switch in the header there is no
+                        // room for the full name next to the share button.
+                        books
+                            ? 'Pick a Book'
+                            : ref.watch(booksEnabledProvider)
+                            ? 'Tonight'
+                            : 'Pick for Tonight',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

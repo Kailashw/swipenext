@@ -1,18 +1,47 @@
 # SwipeNext
 
 Swipe to discover and track movies, web series, documentaries and anime.
+A second deck, Books, is built in and switched off by default.
 Flutter + Material 3, dark theme, Android.
 
-| Sign in | Discover | Saved | Profile |
-|---|---|---|---|
-| <img src="docs/screenshots/sign-in.png" width="200" alt="Sign-in screen"> | <img src="docs/screenshots/discover.png" width="200" alt="Discover: one title per card, with swipe buttons"> | <img src="docs/screenshots/saved.png" width="200" alt="Saved: the watchlist grid"> | <img src="docs/screenshots/profile.png" width="200" alt="Profile: taste profile and settings"> |
+### Films
+
+| Sign in | First-use guide | Discover | Saved | Profile |
+|---|---|---|---|---|
+| <img src="docs/screenshots/sign-in.png" width="160" alt="Sign-in screen with one button, Continue with Google"> | <img src="docs/screenshots/guide.png" width="160" alt="Guide over the first card: swipe right for Watched, left for Not interested, up for Later, double tap to Save"> | <img src="docs/screenshots/discover.png" width="160" alt="Discover: one title per card, filter chips above, five buttons below"> | <img src="docs/screenshots/saved.png" width="160" alt="Saved: the watchlist as a grid, with a Watched list beside it"> | <img src="docs/screenshots/profile.png" width="160" alt="Profile: counts of watched and saved titles, top genre and preferences"> |
+
+### Books (when switched on)
+
+| First-use guide | Discover | Details | Saved | Profile |
+|---|---|---|---|---|
+| <img src="docs/screenshots/books-guide.png" width="160" alt="Guide for books: swipe right for Read, left for Not interested, up for Later, double tap for Want to read"> | <img src="docs/screenshots/books-discover.png" width="160" alt="Discover on the Books side: a book card with author and page count"> | <img src="docs/screenshots/books-details.png" width="160" alt="Book details: description, author and keywords"> | <img src="docs/screenshots/books-saved.png" width="160" alt="Saved on the Books side: Want to read and Read lists"> | <img src="docs/screenshots/books-profile.png" width="160" alt="Profile on the Books side: books read, top author and top genre"> |
 
 The pictures show the built-in demo catalogue, which draws its own cards. With
-a TMDB key or the catalogue proxy, cards show posters and titles get a
-"Where to watch" list.
+the catalogue proxy or a TMDB key, film cards show posters and titles get a
+"Where to watch" list, and book cards show covers.
 
-It runs fully offline out of the box: a built-in catalogue of 45 titles and a
-local demo Google account are used until you add a TMDB key and Firebase.
+It runs fully offline out of the box: a built-in catalogue of 45 titles and 17
+public-domain books, and a local demo Google account, are used until you add
+the proxy or a TMDB key, and Firebase.
+
+## What using it is like
+
+1. **Sign in** with Google. There is no questionnaire.
+2. **Discover** opens on Films with nothing filtered. The first time, a guide
+   is laid over the card: what each swipe does and where the three tabs lead.
+   "Got it" closes it for good; Profile → "Show the guide again" brings it back.
+3. **Swipe** (or use the buttons under the card). Each swipe teaches the
+   ranking, which runs on the phone.
+4. **Filter** with the chips above the card whenever you like: language, type,
+   genre, minimum rating, year.
+5. **Saved** holds the watchlist and what you have watched. "Pick for Tonight"
+   chooses one title for you; the share button sends the list as a link, a QR
+   code or a picture.
+6. **Profile** shows your numbers, lets you set preferred languages, genres
+   and types (all optional), export your data and delete your account.
+
+With Books switched on, a Films | Books toggle appears in Discover, Saved and
+Profile. Books has its own guide, filters, lists and numbers.
 
 ## Run
 
@@ -110,10 +139,15 @@ address and **without** `TMDB_API_KEY`: a key passed to the build is compiled
 in even when the proxy is used. With neither set, the app uses the built-in
 demo catalogue.
 
-### Books deck (switched off by default)
+The proxy keeps the key secret. It does not yet check that a request comes
+from the genuine app (that is Firebase App Check), so anyone who learns its
+address can make the same few kinds of request through it.
+
+## Books deck (switched off by default)
 
 A second deck, Books, sits behind a switch and is off in every normal build.
-While it is off the app shows films and series only, exactly as before.
+While it is off the app shows films and series only, and nothing in it
+mentions books.
 
 - **Turn it on for everyone:** add `"books_enabled": true` to the remote
   config file. **For one test build:** `--dart-define=BOOKS_DECK=true`.
@@ -130,10 +164,9 @@ While it is off the app shows films and series only, exactly as before.
   (`BookRecommendationEngine`) and their own half of the Saved tab. Film
   swipes never influence book suggestions, or the other way round. Books are
   not part of shared lists or the home screen widget.
-
-The proxy keeps the key secret. It does not yet check that a request comes
-from the genuine app (that is Firebase App Check), so anyone who learns its
-address can make the same few kinds of request through it.
+- **Same gestures, book words:** Read, Not interested, Later, Want to read.
+- **Try it offline:** `flutter run --dart-define=BOOKS_DECK=true` uses the
+  built-in books; add `API_PROXY_BASE_URL` for the real catalogue.
 
 ## Where to watch
 
@@ -157,14 +190,16 @@ sheet. Tapping a service opens TMDB's page for the title, which has the links.
 
 ## Gestures
 
-| Gesture | Action | Effect |
-| --- | --- | --- |
-| Swipe right | Watched | Optional 👍 / 😐 / 👎 pill for 1.5 s |
-| Swipe left | Not interested | Hidden for good, lowers similar titles |
-| Swipe up | Skip for now | Returns after 21 days with a "Skipped earlier" badge |
-| Double tap | Save | Goes to the Watchlist |
+| Gesture | Films | Books | Effect |
+| --- | --- | --- | --- |
+| Swipe right | Watched | Read | Optional 👍 / 😐 / 👎 pill for 1.5 s |
+| Swipe left | Not interested | Not interested | Hidden for good, lowers similar titles |
+| Swipe up | Skip for now | Skip for now | Returns after 21 days with a "Skipped earlier" badge |
+| Double tap | Save | Want to read | Goes to the watchlist or the reading list |
 
-The buttons under the stack do the same, plus Undo.
+The buttons under the stack do the same, plus Undo. The first-use guide over
+Discover (`lib/features/discover/widgets/deck_guide.dart`) shows this table as
+a picture, once per deck.
 
 ## Ranking
 
@@ -174,22 +209,39 @@ The buttons under the stack do the same, plus Undo.
 - `+1` per genre, language or type shared with an unrated watched title
 - `-2` when the primary genre matches a "not interested" title
 - `0` for snoozed titles
-- a small boost for the genres, languages and types picked in Profile, then public rating as a tie-break
+- a small boost for the genres, languages and types picked in Profile, then
+  public rating as a tie-break
+
+Books are ranked separately by `lib/data/books/book_recommendation_engine.dart`,
+from book swipes only: `+3` per genre shared with a saved or loved book, `+1`
+with a book marked read, twice that for the same author, `-2` for the first
+genre of a "not interested" book. Books that score the same take turns by
+genre, so a new reader sees a mix.
 
 ## Layout
 
 ```
 lib/
   main.dart
-  core/      theme, router, providers, toast, region languages, genres, mock catalogue
+  core/      theme, router, providers, toast, region languages, genres,
+             mock catalogue, book genres, mock books
   data/      models, local_db (sqflite), repositories (TMDB, mock), auth, scorer
-  features/  auth, onboarding (preference editor), shell, discover, saved, profile
+             books/  Open Library repository and the book scorer
+  features/  auth, onboarding (preference editor), shell (tabs, deck toggle),
+             discover (deck, filters, first-use guide), saved, profile
+proxy/       Cloudflare Worker: TMDB and Open Library routes
+docs/        the public pages (home, privacy, delete account, shared list)
 test/
-  recommendation_engine_test.dart   scoring rules
+  recommendation_engine_test.dart   film scoring rules
   app_flow_test.dart                sign-in → first-use guide → gestures → saved → profile
+  deck_guide_test.dart              who sees the guide, and bringing it back
+  books_test.dart                   book catalogue, caching and scoring
+  books_deck_test.dart              the Books switch and films/books separation
 ```
 
 ## Notes
 
-- The offline catalogue has no poster images, so cards show a gradient with the
-  title. Posters appear once a TMDB key is set.
+- The offline catalogue has no poster or cover images, so cards show a gradient
+  with the title. Posters and covers appear once the proxy or a TMDB key is set.
+- Preferences in Profile are optional. A new user starts with none, which
+  means nothing is filtered.

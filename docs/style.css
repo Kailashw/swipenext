@@ -30,3 +30,12 @@ a.button {
   font-weight: 700;
   text-decoration: none;
 }
+
+.shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
+.shots figure { margin: 0; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+.shots figcaption { margin-top: 6px; font-size: 13px; line-height: 1.35; color: var(--muted); text-align: center; }
+.note { color: var(--muted); font-size: 14px; }
+@media (max-width: 560px) {
+  .shots { grid-template-columns: repeat(2, 1fr); }
+}

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwipeNext</title>
+<meta name="description" content="SwipeNext is an Android app for deciding what to watch next: swipe through movies and series, save the good ones, and let it pick one for tonight.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,12 +12,58 @@
 <header class="site">SwipeNext</header>
 <h1>SwipeNext</h1>
 <p class="meta">Swipe through movies, series and documentaries. Keep what you love. Skip the rest.</p>
+
+<p>SwipeNext is an Android app for deciding what to watch next. It shows one title at a time. You swipe, and it learns what you like. There are no ads and nothing to pay for.</p>
+
+<div class="shots">
+  <figure><img src="screenshots/guide.png" width="540" height="1200" alt="The guide shown on first use: swipe right for Watched, left for Not interested, up for Later, double tap to Save"><figcaption>A short guide on first use</figcaption></figure>
+  <figure><img src="screenshots/discover.png" width="540" height="1200" alt="Discover: one title on a card, filter chips above it and five buttons below"><figcaption>One title at a time</figcaption></figure>
+  <figure><img src="screenshots/saved.png" width="540" height="1200" alt="Saved: the watchlist as a grid of titles"><figcaption>Your watchlist</figcaption></figure>
+  <figure><img src="screenshots/profile.png" width="540" height="1200" alt="Profile: how many titles you watched and saved, your top genre and your preferences"><figcaption>Your taste in numbers</figcaption></figure>
+</div>
+<p class="note">The pictures show the app's built-in demo catalogue, which has no poster images.</p>
+
+<h2>How it works</h2>
+<ol>
+  <li><strong>Sign in with Google.</strong> There are no questions to answer first.</li>
+  <li><strong>Swipe.</strong> The four swipes are in the table below. The buttons under the card do the same.</li>
+  <li><strong>Filter if you want to.</strong> Nothing is filtered to begin with. The chips above the card narrow things down by language, type, genre, rating or year.</li>
+  <li><strong>Open Saved</strong> when you are ready to watch. "Pick for Tonight" chooses one title from your watchlist for you.</li>
+</ol>
+
+<table>
+<tr><th>Swipe</th><th>Meaning</th><th>What happens</th></tr>
+<tr><td>Right</td><td>Watched</td><td>It is added to your Watched list. You can give it a quick rating.</td></tr>
+<tr><td>Left</td><td>Not interested</td><td>It is not shown again, and similar titles are shown less.</td></tr>
+<tr><td>Up</td><td>Later</td><td>It comes back in three weeks.</td></tr>
+<tr><td>Double tap</td><td>Save</td><td>It goes to your watchlist.</td></tr>
+</table>
+
+<h2>What else it does</h2>
+<ul>
+  <li><strong>Where to watch:</strong> open a title to see which streaming services carry it in your country.</li>
+  <li><strong>Share your watchlist</strong> as a link, a QR code or a picture.</li>
+  <li><strong>Home screen widget:</strong> one title from your watchlist each day.</li>
+  <li><strong>Private by design:</strong> your swipes, watchlist and preferences stay on your phone. Recommendations are worked out there too.</li>
+</ul>
+
+<h2>Books (in testing)</h2>
+<p>A second deck for books is being tested and is switched off in the released app. It works the same way with its own words: Read, Not interested, Later and Want to read. Films and books are kept apart, so what you do in one never changes what the other suggests. Book information comes from <a href="https://openlibrary.org/">Open Library</a>.</p>
+<div class="shots">
+  <figure><img src="screenshots/books-guide.png" width="540" height="1200" alt="The guide for books: swipe right for Read, left for Not interested, up for Later, double tap for Want to read"><figcaption>The same swipes, in book words</figcaption></figure>
+  <figure><img src="screenshots/books-discover.png" width="540" height="1200" alt="A book card showing the title, author and number of pages"><figcaption>One book at a time</figcaption></figure>
+  <figure><img src="screenshots/books-details.png" width="540" height="1200" alt="Book details: what the book is about, its author and keywords"><figcaption>Read about it first</figcaption></figure>
+  <figure><img src="screenshots/books-saved.png" width="540" height="1200" alt="Saved on the Books side: a Want to read list and a Read list"><figcaption>Your reading list</figcaption></figure>
+</div>
+
+<h2>Help and policies</h2>
 <ul>
   <li><a href="privacy.html">Privacy policy</a></li>
   <li><a href="delete-account.html">Delete your account and data</a></li>
+  <li>Questions: <a href="mailto:kailas.walldoddi@gmail.com">kailas.walldoddi@gmail.com</a></li>
 </ul>
 <footer>
-This product uses the TMDB API but is not endorsed or certified by TMDB.
+This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability comes from JustWatch, through TMDB. Book information comes from Open Library.
 </footer>
 </main>
 </body>

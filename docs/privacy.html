@@ -18,7 +18,7 @@
 <strong>In short</strong>
 <ul>
   <li>You sign in with Google. Google stores your name, email address and profile photo for that sign-in.</li>
-  <li>Your swipes, watchlist and preferences stay on your phone. They are never sent to me.</li>
+  <li>Your swipes, your watchlist (and reading list, where Books is available) and your preferences stay on your phone. They are never sent to me.</li>
   <li>The app is free, with no ads and no tracking of what you do in it.</li>
   <li>If the app crashes, a crash report with no name or email address is sent to me through Google, so I can fix the problem.</li>
   <li>You can delete your account and all your data from inside the app at any time.</li>
@@ -29,8 +29,8 @@
 <table>
 <tr><th>Information</th><th>Where it is kept</th><th>Why</th></tr>
 <tr><td>Name, email address, profile photo address and an account ID from your Google account</td><td>Google Firebase Authentication, and on your phone while you are signed in</td><td>To sign you in and show your name and photo on the Profile screen</td></tr>
-<tr><td>Swipe history: titles you marked watched, saved, not interested or snoozed</td><td>Only on your phone</td><td>To build your watchlist and choose which titles to show next</td></tr>
-<tr><td>Preferences: languages, genres and content types you picked</td><td>Only on your phone</td><td>To filter the catalogue</td></tr>
+<tr><td>Swipe history: titles you marked watched, saved, not interested or snoozed (for books: read, want to read, not interested or snoozed)</td><td>Only on your phone</td><td>To build your watchlist and reading list and choose which titles to show next</td></tr>
+<tr><td>Preferences: languages, genres and content types, if you pick any. They are optional and empty to begin with.</td><td>Only on your phone</td><td>To filter the catalogue</td></tr>
 <tr><td>Crash reports: what went wrong in the app's code, the app version, your phone's model, Android version and free memory and storage, the time, and a random ID for this installation of the app</td><td>Google Firebase Crashlytics</td><td>To find and fix crashes, and to count how many installations a crash affects</td></tr>
 <tr><td>Poster images of titles you were shown</td><td>A temporary cache on your phone</td><td>So posters load quickly</td></tr>
 <tr><td>Where a title can be watched, for titles you opened</td><td>On your phone, for up to 7 days</td><td>So the same title is not looked up twice</td></tr>

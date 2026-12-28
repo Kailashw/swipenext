@@ -1,7 +1,7 @@
 # Play Console answers for SwipeNext
 
 Draft answers for the App content section of Play Console, based on what the
-1.0.0 code does. Question wording in the console may differ slightly. Review
+submitted build (1.0.5) does. Question wording in the console may differ slightly. Review
 before submitting: the declarations are the developer's responsibility.
 
 ## Store listing
@@ -17,6 +17,55 @@ which another app on Google Play already uses. The package id is
 `io.github.kailashw.swipenext`.
 
 Screenshots must not show real film posters or other companies' logos.
+
+## Changes waiting on the `books-deck` branch
+
+Nothing below is submitted. The listing and answers in the rest of this file
+describe 1.0.5, the build Google has. Go through this section when the next
+release is prepared.
+
+### New start, for everyone
+
+The three-step questionnaire is gone. After sign-in the app opens on Discover
+with nothing filtered, and a guide over the first card explains the swipes and
+the tabs.
+
+- **App access instructions:** still correct. Optional extra sentence:
+  "After sign-in the app opens on the main screen; tap Got it to close the
+  guide."
+- **Data safety:** no change. Nothing new is collected.
+- **Screenshots:** the phone screenshots on the listing show the old first
+  screens if any of them shows the questionnaire. Retake those from the
+  built-in demo catalogue (`flutter run --dart-define=DEMO_SIGN_IN=true`
+  on a debug build), which has no real posters. `docs/screenshots/` has a
+  current set at 540 × 1200; Play needs at least 1080 px on the long side,
+  so take the listing ones at full emulator size.
+
+### Books deck, only once it is switched on for users
+
+While `books_enabled` is off, nobody can reach Books and the listing must not
+mention it. When it is turned on:
+
+- **App name:** `SwipeNext: Movie & TV Picks` no longer covers it. Option:
+  `SwipeNext: Films & Books` (24).
+- **Short description (80 max):** `Swipe through films, series and books.
+  Save the good ones, pick one for tonight.` (80, joined with one space)
+- **Full description:** add a Books paragraph: same four swipes with book
+  words (Read, Not interested, Later, Want to read), a separate reading list,
+  and films and books never influencing each other.
+- **Privacy policy:** already has an Open Library section on this branch. Set
+  the "Effective" date on the page to the day it goes live.
+- **Data safety:** no change to the form. Book lists stay on the phone. Book
+  requests go through the same relay and carry only the genre, language and
+  year filters or a book's ID number; Open Library never sees the phone's
+  address.
+- **Content rating:** the catalogue then also shows book covers and
+  descriptions. The answers below (mild violence and fear from cover art and
+  summaries, no adult content) still describe it, but check the questionnaire
+  again because the app is no longer only a film catalogue.
+- **Category:** Entertainment still fits.
+- **Credit:** add "Book information comes from Open Library" where the TMDB
+  credit is given.
 
 ## Privacy policy
 
