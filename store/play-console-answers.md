@@ -6,8 +6,8 @@ before submitting: the declarations are the developer's responsibility.
 
 ## Store listing
 
-- **App name (30 characters max):** `SwipeNext: Movie & TV Picks` (27)
-- **Short description (80 max):** `Swipe through movies and series, save the good ones, pick one for tonight.` (74)
+- **App name (30 characters max):** `SwipeNext: Films & Books` (24)
+- **Short description (80 max):** `Swipe through films, series and books. Save the good ones, pick one for tonight.` (80)
 - **Name on the phone:** `SwipeNext`
 
 The name was checked on Google Play (UAE storefront) and by web search on
@@ -18,11 +18,12 @@ which another app on Google Play already uses. The package id is
 
 Screenshots must not show real film posters or other companies' logos.
 
-## Changes waiting on the `books-deck` branch
+## Changes made for 1.1.0 (Books)
 
-Nothing below is submitted. The listing and answers in the rest of this file
-describe 1.0.5, the build Google has. Go through this section when the next
-release is prepared.
+Sent for review on 1 January 2027 together with release 7 (1.1.0) to closed
+testing: the new app name, short description and full description. Data
+safety was left as it is. Still open from the list below: listing
+screenshots (films only) and a second look at the content rating.
 
 ### New start, for everyone
 
