@@ -1,10 +1,10 @@
 /// The app's version, shown at the bottom of the Profile screen so a build
 /// can be identified at a glance. Must match `version:` in pubspec.yaml; a
 /// test fails when the two drift apart.
-const String kAppVersion = '1.0.5';
+const String kAppVersion = '1.1.0';
 
 /// The build number: the part after `+` in pubspec.yaml.
-const int kAppBuild = 6;
+const int kAppBuild = 7;
 
 /// For example "Version 1.0.3 (4)".
 const String kAppVersionLabel = 'Version $kAppVersion ($kAppBuild)';
